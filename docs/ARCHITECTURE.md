@@ -16,7 +16,8 @@ CLI (cli.py)
               ▼
         Exporters (exporters.py)
           ├── JSON schema v2
-          └── self-contained HTML
+          ├── offline interactive HTML explorer
+          └── Graphviz DOT dependency graph
 ```
 
 ## Scan pipeline
@@ -34,15 +35,24 @@ CLI (cli.py)
 
 ## Graph model
 
-Node IDs use descriptive prefixes:
+Node IDs use descriptive prefixes: `file:`, `directory:`, `package:`, `module:` and relative-path-qualified symbol IDs. Edges use `defines`, `contains` and `imports`. Import edges point from importer to imported module.
 
-- `file:<relative-path>`
-- `directory:<relative-path>`
-- `package:<dotted-package>`
-- `module:<dotted-module>`
-- `<relative-path>::<qualified-symbol>`
+## HTML explorer
 
-Edges use `defines`, `contains` and `imports`. Import edges point from importer to imported module.
+The HTML exporter embeds the graph payload directly into a single document. The report includes:
+
+- Expandable directory/package/module/symbol hierarchy.
+- Global search and node-kind filtering.
+- A module-only dependency graph with pointer selection, zoom and pan.
+- A details panel with source location, module metrics, imports and dependents.
+- Summary cards and a module metrics table.
+- A browser-side DOT download action.
+
+No external JavaScript, CSS, font, API or server is required.
+
+## Graphviz export
+
+The DOT exporter emits a directed graph containing module nodes and internal import edges. It intentionally excludes directory and symbol containment edges so the result remains focused on module dependencies. Render with `dot -Tsvg dependencies.dot -o dependencies.svg`.
 
 ## Dependency cycles
 
