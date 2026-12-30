@@ -55,25 +55,27 @@ footer{{padding:0 22px 22px;color:var(--muted);font-size:12px}}
 <div class="stat"><strong>{summary["classes"]}</strong><span>Classes</span></div>
 <div class="stat"><strong>{summary["functions"]}</strong><span>Functions</span></div>
 <div class="stat"><strong>{summary["internal_imports"]}</strong><span>Internal imports</span></div>
+<div class="stat"><strong>{summary["dependency_cycles"]}</strong><span>Dependency cycles</span></div>
+<div class="stat"><strong>{summary["isolated_modules"]}</strong><span>Isolated modules</span></div>
 <div class="stat"><strong>{summary["issues"]}</strong><span>Parse issues</span></div>
 </div>
 <h2>Explore symbols</h2>
 <label for="filter">Search by name or path</label><input id="filter" type="search" placeholder="Filter files, modules, classes...">
-<label for="kind">Node type</label><select id="kind"><option value="all">All types</option><option>file</option><option>module</option><option>class</option><option>function</option></select>
+<label for="kind">Node type</label><select id="kind"><option value="all">All types</option><option>directory</option><option>package</option><option>file</option><option>module</option><option>class</option><option>function</option></select>
 <div id="items"></div>
 </section>
 <section class="panel">
 <h2>Dependency graph</h2>
-<div class="legend"><span><i class="dot" style="background:#60a5fa"></i>File</span><span><i class="dot" style="background:#34d399"></i>Module</span><span><i class="dot" style="background:#fbbf24"></i>Class</span><span><i class="dot" style="background:#c084fc"></i>Function</span><span>Solid line: contains / defines · Dashed: imports</span></div>
+<div class="legend"><span><i class="dot" style="background:#64748b"></i>Directory</span><span><i class="dot" style="background:#38bdf8"></i>Package</span><span><i class="dot" style="background:#60a5fa"></i>File</span><span><i class="dot" style="background:#34d399"></i>Module</span><span><i class="dot" style="background:#fbbf24"></i>Class</span><span><i class="dot" style="background:#c084fc"></i>Function</span><span>Solid line: contains / defines · Dashed: imports</span></div>
 <canvas id="canvas" aria-label="Interactive architecture graph"></canvas>
 <p class="muted">Select a symbol in the list to highlight it. Scroll to zoom; drag to pan. Graph layout is deterministic and intended for exploration, not exact UML.</p>
 <div id="details" class="muted">Select a node to inspect its details.</div>
 </section>
 </main>
-<footer>CodeAtlas schema v1 · Source files are parsed, never imported or executed.</footer>
+<footer>CodeAtlas schema v2 · Source files are parsed, never imported or executed.</footer>
 <script>
 const graph = {data};
-const colors = {{file:"#60a5fa",module:"#34d399",class:"#fbbf24",function:"#c084fc"}};
+const colors = {{directory:"#64748b",package:"#38bdf8",file:"#60a5fa",module:"#34d399",class:"#fbbf24",function:"#c084fc"}};
 const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
 const filter=document.getElementById("filter"),kind=document.getElementById("kind"),items=document.getElementById("items"),details=document.getElementById("details");
 let selected=null,scale=1,offset={{x:0,y:0}},drag=null;
