@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{summary['functions']} functions and {summary['internal_imports']} internal imports.")
     if summary["issues"]:
         print(f"Encountered {summary['issues']} parse issue(s); see the JSON export for details.")
+    print(f"Dependency cycles: {summary['dependency_cycles']} · Isolated modules: {summary['isolated_modules']}")
     print(f"HTML report: {args.html}")
     if args.json:
         print(f"JSON graph:  {args.json}")
