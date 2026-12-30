@@ -2,18 +2,18 @@
 
 **Turn a Python repository into an explorable map of its architecture.**
 
-CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph and a self-contained HTML report.
+CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph, a self-contained HTML report and a Graphviz DOT dependency graph.
 
 > Status: early development (0.5.0). Python analysis is supported; additional languages are on the roadmap.
 
 ## What it helps you see
 
-- **Repository structure:** directory → package → module → class/function hierarchy.
-- **Dependency graph:** statically resolved internal imports.
+- **Repository structure:** expandable directory → package → module → class/function hierarchy.
+- **Dependency graph:** interactive module graph with selectable nodes, zoom and pan.
 - **Circular dependencies:** strongly connected module groups.
 - **Architecture metrics:** source lines, estimated module complexity, dependency counts and isolated modules.
 - **Hotspots:** modules with the most outgoing or incoming dependencies.
-- **Portable output:** JSON schema v2 and a standalone HTML report.
+- **Portable output:** JSON schema v2, standalone HTML and Graphviz DOT.
 - **Safe by design:** source files are parsed with Python's AST; project code is never imported or executed.
 
 CodeAtlas is an architecture discovery aid, not a security scanner or a replacement for tests and code review.
@@ -30,10 +30,14 @@ source .venv/bin/activate
 # .venv\\Scripts\\Activate.ps1
 
 python -m pip install -e .
-codeatlas scan . --html codeatlas-report.html --json codeatlas-graph.json
+codeatlas scan . --html codeatlas-report.html --json codeatlas-graph.json --dot codeatlas-dependencies.dot
 ```
 
-Open `codeatlas-report.html` in a browser. No server, account, API key or network connection is required.
+Open `codeatlas-report.html` in a browser. No server, account, API key or network connection is required. The DOT file can be rendered with Graphviz:
+
+```bash
+dot -Tsvg codeatlas-dependencies.dot -o dependencies.svg
+```
 
 To run from a source checkout without installing:
 
@@ -44,20 +48,37 @@ python -m codeatlas scan . --html report.html
 ## CLI
 
 ```text
-codeatlas scan PATH [--html FILE] [--json FILE] [--exclude PATTERN ...] [--max-file-size BYTES]
+codeatlas [--version]
+codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES]
 ```
 
 Examples:
 
 ```bash
+# HTML report only
 codeatlas scan .
-codeatlas scan ./src --exclude "*/generated/*" --exclude "*/vendor/*"
-codeatlas scan . --html report.html --json graph.json
+
+# All three output formats
+codeatlas scan ./src --html report.html --json graph.json --dot dependencies.dot
+
+# Exclude generated and vendored sources
+codeatlas scan . --exclude "*/generated/*" --exclude "*/vendor/*"
 ```
 
-Default HTML output: `codeatlas-report.html`.
+The HTML report is always generated; JSON and DOT are optional. Default HTML output: `codeatlas-report.html`.
 
 The scanner ignores common virtual environments, caches, build outputs and hidden directories by default. Symlinked files are skipped. Files larger than 1 MB are skipped by default.
+
+## Exploring the HTML report
+
+- Use **Hierarchy** to expand and collapse the repository structure.
+- Use **Search results** to filter all discovered nodes by name, symbol or path.
+- Select a module to inspect its imports, dependents and available metrics.
+- Select a node in the graph; use the mouse wheel to zoom and drag empty space to pan.
+- Use **Fit graph** to fit the module graph into the viewport.
+- Use **Download DOT** to export the visible module dependency graph.
+
+The report is a single offline HTML file. It does not load external scripts, fonts or services.
 
 ## Analysis details
 
@@ -97,16 +118,15 @@ Contributions are welcome. Please open an issue before making large or breaking 
 - Python source files only.
 - Import resolution is static and intentionally conservative.
 - Complexity is currently estimated at module level.
-- The HTML graph renderer is lightweight; very large repositories may be easier to inspect via JSON.
+- The module graph is designed for interactive exploration; very large repositories may be easier to inspect via JSON or Graphviz.
 - Re-export semantics and complex import layouts can be ambiguous without executing code.
 
 ## Roadmap
 
-- [ ] Expand HTML report with a full hierarchy explorer and architecture metrics.
-- [ ] Add Graphviz DOT export.
-- [ ] Add configurable architectural boundary rules.
-- [ ] Add TypeScript / JavaScript parsing behind a parser interface.
-- [ ] Add optional Git history overlays.
+- [ ] Configurable architectural boundary rules.
+- [ ] TypeScript / JavaScript parsing behind a parser interface.
+- [ ] Optional Git history overlays.
+- [ ] Function-level complexity and richer symbol references.
 
 ## License
 
