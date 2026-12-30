@@ -110,7 +110,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 <div class="metrics">
 <div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div>
 </div>
-<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Lines</th><th>Complexity</th><th>Imports</th><th>Imported by</th></tr></thead><tbody id="metrics-body"></tbody></table></div>
+<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Lines</th><th>Complexity</th><th>Imports</th><th>Imported by</th><th>Action</th></tr></thead><tbody id="metrics-body"></tbody></table></div>
 </section>
 </main>
 <footer>CodeAtlas · Source files are parsed with Python AST and never imported or executed. Dynamic imports may not be represented.</footer>
