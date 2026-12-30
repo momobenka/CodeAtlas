@@ -1,5 +1,4 @@
 """Typed data structures used by the scanner and exporters."""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -36,22 +35,28 @@ class Graph:
     nodes: list[Node] = field(default_factory=list)
     edges: list[Edge] = field(default_factory=list)
     issues: list[Issue] = field(default_factory=list)
+    analysis: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        counts = {kind: sum(node.kind == kind for node in self.nodes) for kind in
-                  ("file", "module", "class", "function")}
+        kinds = ("file", "directory", "package", "module", "class", "function")
+        counts = {kind: sum(node.kind == kind for node in self.nodes) for kind in kinds}
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "root": self.root,
             "summary": {
                 "files": counts["file"],
+                "directories": counts["directory"],
+                "packages": counts["package"],
                 "modules": counts["module"],
                 "classes": counts["class"],
                 "functions": counts["function"],
                 "internal_imports": sum(edge.kind == "imports" for edge in self.edges),
+                "dependency_cycles": len(self.analysis.get("cycles", [])),
+                "isolated_modules": len(self.analysis.get("isolated_modules", [])),
                 "issues": len(self.issues),
             },
             "nodes": [asdict(node) for node in self.nodes],
             "edges": [asdict(edge) for edge in self.edges],
             "issues": [asdict(issue) for issue in self.issues],
+            "analysis": self.analysis,
         }
