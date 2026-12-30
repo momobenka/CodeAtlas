@@ -12,7 +12,6 @@ def test_finds_symbols_and_internal_imports(tmp_path: Path) -> None:
         "def make_greeter():\n    return Greeter()\n",
         encoding="utf-8",
     )
-
     graph = scan_repository(tmp_path)
     kinds = [node.kind for node in graph.nodes]
     assert kinds.count("file") == 2
@@ -34,8 +33,7 @@ def test_ignores_virtual_environments_and_hidden_directories(tmp_path: Path) -> 
     hidden = tmp_path / ".venv"
     hidden.mkdir()
     (hidden / "ignored.py").write_text("def hidden(): pass\n", encoding="utf-8")
-    graph = scan_repository(tmp_path)
-    assert graph.to_dict()["summary"]["files"] == 1
+    assert scan_repository(tmp_path).to_dict()["summary"]["files"] == 1
 
 
 def test_respects_custom_excludes(tmp_path: Path) -> None:
@@ -43,5 +41,65 @@ def test_respects_custom_excludes(tmp_path: Path) -> None:
     generated = tmp_path / "generated"
     generated.mkdir()
     (generated / "build.py").write_text("x = 2\n", encoding="utf-8")
-    graph = scan_repository(tmp_path, ("generated/*",))
-    assert graph.to_dict()["summary"]["files"] == 1
+    assert scan_repository(tmp_path, ("generated/*",)).to_dict()["summary"]["files"] == 1
+
+
+def test_detects_cycles_and_reports_module_metrics(tmp_path: Path) -> None:
+    (tmp_path / "alpha.py").write_text("import beta\nif True:\n    pass\n", encoding="utf-8")
+    (tmp_path / "beta.py").write_text("import alpha\n", encoding="utf-8")
+    graph = scan_repository(tmp_path)
+    assert graph.analysis["cycles"] == [["alpha", "beta"]]
+    alpha = next(item for item in graph.analysis["modules"] if item["module"] == "alpha")
+    assert alpha["imports"] == 1
+    assert alpha["imported_by"] == 1
+    assert alpha["complexity"] == 2
+
+
+def test_resolves_relative_imports_in_namespace_packages(tmp_path: Path) -> None:
+    package = tmp_path / "namespace_pkg"
+    (package / "sub").mkdir(parents=True)
+    (package / "sub" / "worker.py").write_text("from .. import service\n", encoding="utf-8")
+    (package / "service.py").write_text("VALUE = 1\n", encoding="utf-8")
+    graph = scan_repository(tmp_path)
+    assert any(
+        edge.kind == "imports"
+        and edge.source == "module:namespace_pkg.sub.worker"
+        and edge.target == "module:namespace_pkg.service"
+        for edge in graph.edges
+    )
+
+
+def test_json_summary_includes_architecture_analysis(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text("def main():\n    return 1\n", encoding="utf-8")
+    payload = scan_repository(tmp_path).to_dict()
+    assert payload["schema_version"] == 2
+    assert payload["summary"]["modules"] == 1
+    assert payload["analysis"]["total_lines"] == 2
+
+
+def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
+    nested = tmp_path / "src" / "demo"
+    nested.mkdir(parents=True)
+    (nested / "app.py").write_text("VALUE = 1\n", encoding="utf-8")
+    graph = scan_repository(tmp_path)
+    ids = {node.id for node in graph.nodes}
+    assert "directory:src" in ids
+    assert "directory:src/demo" in ids
+    assert "package:src/demo" in ids
+    assert any(
+        edge.source == "package:src/demo" and edge.target == "module:src.demo.app"
+        for edge in graph.edges
+    )
+
+
+def test_handles_invalid_root_and_file_size_limit(tmp_path: Path) -> None:
+    large = tmp_path / "large.py"
+    large.write_text("x = 'this file is larger than a tiny limit'\n", encoding="utf-8")
+    try:
+        scan_repository(large)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Expected ValueError for a file root")
+    graph = scan_repository(tmp_path, max_file_size=4)
+    assert graph.to_dict()["summary"]["files"] == 0
