@@ -14,20 +14,14 @@ Top-level fields:
 
 Node fields: `id`, `kind`, `label`, `path`, optional `line`, optional `qualified_name`.
 
-Kinds include:
-
-- `file`: Python source file.
-- `directory`: source-bearing directory.
-- `package`: import package, including implicit namespace packages.
-- `module`: dotted Python module name.
-- `class` and `function`: declared symbols.
+Kinds include `file`, `directory`, `package`, `module`, `class` and `function`.
 
 ## Edges
 
 Edge fields: `source`, `target`, `kind`.
 
 - `defines`: file → module.
-- `contains`: directory/package/module → child node or module → symbol.
+- `contains`: directory/package → child, or module → class/function.
 - `imports`: importing module → imported internal module.
 
 ## Issues
@@ -43,6 +37,12 @@ Issue fields: `path`, `message`, optional `line`.
 - `most_imported`: up to ten modules with the largest incoming dependency count.
 - `total_lines`: total parsed source lines.
 - `average_complexity`: average of module-level estimates, rounded to two decimals.
+
+## Export formats
+
+- JSON: machine-readable complete graph and analysis payload.
+- HTML: self-contained offline explorer with hierarchy, search, graph, details and summary metrics.
+- DOT: directed Graphviz graph containing module nodes and internal import edges. DOT export omits non-module hierarchy nodes.
 
 The complexity estimate starts at 1 per module and adds for common branching constructs and boolean operators. It is an architectural indicator, not a substitute for a dedicated complexity tool.
 
