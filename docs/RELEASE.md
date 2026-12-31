@@ -25,8 +25,10 @@ After the release candidate is validated:
 4. Finalize CHANGELOG.md and mark the Python API and JSON schema v3 as stable.
 5. Build wheel and source distribution, run twine check, install the wheel in a clean environment and smoke-test the CLI.
 6. Merge the reviewed release branch into main.
-7. Create the v1.0.0 Git tag and publish the GitHub release.
+7. Create the v1.0.0 Git tag. The tag-triggered release workflow builds and validates the distributions, smoke-tests the wheel and creates the GitHub release with wheel and source-distribution assets attached.
 8. If an available PyPI distribution name has been secured, publish through PyPI Trusted Publishing and verify installation from PyPI in a fresh environment. Otherwise, attach the built wheel and source distribution to the GitHub release and defer PyPI publication.
+
+The release notes are maintained in docs/releases/v1.0.0.md. The automated GitHub release workflow is .github/workflows/release.yml and runs only for the v1.0.0 tag.
 
 ## PyPI project name
 
