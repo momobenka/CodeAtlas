@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/momobenka/CodeAtlas/blob/main/schemas/codeatlas-v3.schema.json",
+  "title": "CodeAtlas graph schema v3",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "root",
+    "summary",
+    "nodes",
+    "edges",
+    "issues",
+    "analysis"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "root": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "files",
+        "directories",
+        "packages",
+        "modules",
+        "classes",
+        "functions",
+        "internal_imports",
+        "dependency_cycles",
+        "isolated_modules",
+        "issues"
+      ],
+      "properties": {
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "directories": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "functions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "internal_imports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dependency_cycles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isolated_modules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "issues": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "path"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "directory",
+              "package",
+              "module",
+              "class",
+              "function"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "qualified_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "kind"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "defines",
+              "contains",
+              "imports"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "required": [
+        "modules",
+        "cycles",
+        "isolated_modules",
+        "most_dependent",
+        "most_imported",
+        "total_lines",
+        "average_complexity",
+        "functions",
+        "average_function_complexity",
+        "max_function_complexity",
+        "boundary_violations"
+      ],
+      "properties": {
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/moduleMetric"
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2
+          }
+        },
+        "isolated_modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "most_dependent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/moduleMetric"
+          }
+        },
+        "most_imported": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/moduleMetric"
+          }
+        },
+        "total_lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "average_complexity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "path",
+              "line",
+              "end_line",
+              "complexity"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "end_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "complexity": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "average_function_complexity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_function_complexity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boundary_violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "rule",
+              "source",
+              "source_path",
+              "target",
+              "target_path"
+            ],
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "source_path": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "target_path": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "moduleMetric": {
+      "type": "object",
+      "required": [
+        "module",
+        "path",
+        "lines",
+        "complexity",
+        "imports",
+        "imported_by",
+        "isolated"
+      ],
+      "properties": {
+        "module": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complexity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "imports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "imported_by": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isolated": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

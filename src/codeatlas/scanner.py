@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import tokenize
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 
 from codeatlas.models import Edge, Graph, Issue, Node
@@ -53,6 +55,10 @@ class SymbolVisitor(ast.NodeVisitor):
         self.nodes.append(Node(symbol_id, "function", node.name, self.path, node.lineno, qualified))
         parent_id = f"{self.path}::" + ".".join(self.scope) if self.scope else self.module_id
         self.edges.append(Edge(parent_id, symbol_id, "contains"))
+        self.scope.append(node.name)
+        for child in node.body:
+            self.visit(child)
+        self.scope.pop()
 
     visit_FunctionDef = _visit_function
     visit_AsyncFunctionDef = _visit_function
@@ -63,7 +69,7 @@ class ComplexityVisitor(ast.NodeVisitor):
 
     BRANCH_NODES = (
         ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp,
-        ast.ExceptHandler, ast.With, ast.AsyncWith,
+        ast.ExceptHandler, ast.With, ast.AsyncWith, ast.Match,
     )
 
     def __init__(self) -> None:
@@ -75,6 +81,53 @@ class ComplexityVisitor(ast.NodeVisitor):
         elif isinstance(node, ast.BoolOp):
             self.complexity += max(0, len(node.values) - 1)
         super().generic_visit(node)
+
+
+class FunctionComplexityVisitor(ComplexityVisitor):
+    """Measure one function without counting nested definitions."""
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        return
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        return
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        return
+
+
+class FunctionMetricVisitor(ast.NodeVisitor):
+    """Collect deterministic complexity metrics for declared functions."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.scope: list[str] = []
+        self.metrics: list[dict[str, int | str]] = []
+
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        visitor = FunctionComplexityVisitor()
+        for statement in node.body:
+            visitor.visit(statement)
+        self.metrics.append({
+            "name": ".".join([*self.scope, node.name]),
+            "path": self.path,
+            "line": node.lineno,
+            "end_line": getattr(node, "end_lineno", node.lineno) or node.lineno,
+            "complexity": visitor.complexity,
+        })
+        self.scope.append(node.name)
+        for statement in node.body:
+            self.visit(statement)
+        self.scope.pop()
+
+    visit_FunctionDef = _visit_function
+    visit_AsyncFunctionDef = _visit_function
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self.scope.append(node.name)
+        for statement in node.body:
+            self.visit(statement)
+        self.scope.pop()
 
 
 def _resolve_imports(
@@ -109,7 +162,7 @@ def _resolve_imports(
         base_parts = package_parts.copy()
         if node.level:
             ascend = node.level - 1
-            if ascend > len(base_parts):
+            if ascend >= len(base_parts):
                 continue
             if ascend:
                 base_parts = base_parts[:-ascend]
@@ -140,40 +193,54 @@ def _resolve_imports(
 
 
 def _find_cycles(adjacency: dict[str, set[str]]) -> list[list[str]]:
-    """Find strongly connected components (Tarjan's algorithm)."""
-    index = 0
-    indices: dict[str, int] = {}
-    lowlinks: dict[str, int] = {}
-    stack: list[str] = []
-    on_stack: set[str] = set()
+    """Find strongly connected components without recursive DFS."""
+    nodes = set(adjacency)
+    for targets in adjacency.values():
+        nodes.update(targets)
+
+    visited: set[str] = set()
+    finish_order: list[str] = []
+    for root in sorted(nodes):
+        if root in visited:
+            continue
+        visited.add(root)
+        stack: list[tuple[str, Iterator[str]]] = [
+            (root, iter(sorted(adjacency.get(root, set()))))
+        ]
+        while stack:
+            node, neighbors = stack[-1]
+            try:
+                neighbor = next(neighbors)
+            except StopIteration:
+                finish_order.append(node)
+                stack.pop()
+                continue
+            if neighbor not in visited:
+                visited.add(neighbor)
+                stack.append((neighbor, iter(sorted(adjacency.get(neighbor, set())))))
+
+    reverse: dict[str, set[str]] = defaultdict(set)
+    for source, targets in adjacency.items():
+        for target in targets:
+            reverse[target].add(source)
+
+    visited.clear()
     cycles: list[list[str]] = []
-
-    def connect(node: str) -> None:
-        nonlocal index
-        indices[node] = lowlinks[node] = index
-        index += 1
-        stack.append(node)
-        on_stack.add(node)
-        for neighbor in sorted(adjacency.get(node, set())):
-            if neighbor not in indices:
-                connect(neighbor)
-                lowlinks[node] = min(lowlinks[node], lowlinks[neighbor])
-            elif neighbor in on_stack:
-                lowlinks[node] = min(lowlinks[node], indices[neighbor])
-        if lowlinks[node] == indices[node]:
-            component: list[str] = []
-            while stack:
-                member = stack.pop()
-                on_stack.remove(member)
-                component.append(member)
-                if member == node:
-                    break
-            if len(component) > 1:
-                cycles.append(sorted(component))
-
-    for node in sorted(adjacency):
-        if node not in indices:
-            connect(node)
+    for root in reversed(finish_order):
+        if root in visited:
+            continue
+        component: list[str] = []
+        stack = [root]
+        visited.add(root)
+        while stack:
+            node = stack.pop()
+            component.append(node)
+            for neighbor in sorted(reverse.get(node, set()), reverse=True):
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    stack.append(neighbor)
+        if len(component) > 1:
+            cycles.append(sorted(component))
     return sorted(cycles)
 
 
@@ -200,7 +267,12 @@ def scan_repository(
         if _is_excluded(rel, patterns):
             continue
         try:
-            if path.is_symlink() or path.stat().st_size > max_file_size:
+            if path.is_symlink():
+                continue
+            if path.stat().st_size > max_file_size:
+                graph.issues.append(Issue(
+                    rel, f"Skipped file larger than the {max_file_size}-byte limit."
+                ))
                 continue
         except OSError as exc:
             graph.issues.append(Issue(rel, f"Could not inspect file: {exc}"))
@@ -242,8 +314,11 @@ def scan_repository(
         module_names[module].append(relative.as_posix())
 
     module_paths: dict[str, str] = {}
+    module_rel_paths: dict[str, str] = {}
     module_ids_by_path: dict[str, str] = {}
+    module_names_by_path: dict[str, str] = {}
     parsed: list[tuple[Path, str, ast.Module, int, int]] = []
+    function_metrics: list[dict[str, int | str]] = []
     for path in source_files:
         relative = path.relative_to(base)
         rel = relative.as_posix()
@@ -261,7 +336,9 @@ def scan_repository(
             ))
         else:
             module_paths[module] = module_id
+            module_rel_paths[module] = rel
         module_ids_by_path[rel] = module_id
+        module_names_by_path[rel] = module
         file_id = f"file:{rel}"
         graph.nodes.append(Node(file_id, "file", path.name, rel))
         graph.nodes.append(Node(module_id, "module", module_label, rel))
@@ -270,7 +347,8 @@ def scan_repository(
         if package_id:
             graph.edges.append(Edge(package_id, module_id, "contains"))
         try:
-            source = path.read_text(encoding="utf-8")
+            with tokenize.open(path) as source_file:
+                source = source_file.read()
             tree = ast.parse(source, filename=rel)
         except (SyntaxError, UnicodeDecodeError, OSError) as exc:
             graph.issues.append(Issue(rel, str(exc), getattr(exc, "lineno", None)))
@@ -283,23 +361,42 @@ def scan_repository(
         visitor.visit(tree)
         graph.nodes.extend(visitor.nodes)
         graph.edges.extend(visitor.edges)
+        function_visitor = FunctionMetricVisitor(rel)
+        function_visitor.visit(tree)
+        function_metrics.extend(function_visitor.metrics)
 
     known = set(module_paths)
     adjacency: dict[str, set[str]] = defaultdict(set)
     for path, module, tree, _, _ in parsed:
+        source_rel = path.relative_to(base).as_posix()
+        source_id = module_ids_by_path[source_rel]
         for imported in sorted(_resolve_imports(tree, module, known, path.name == "__init__.py")):
-            source_id = module_ids_by_path[path.relative_to(base).as_posix()]
+            target_rel = module_rel_paths[imported]
             graph.edges.append(Edge(source_id, module_paths[imported], "imports"))
-            adjacency[module].add(imported)
+            adjacency[source_rel].add(target_rel)
 
-    cycles = _find_cycles(adjacency)
+    display_names = {
+        rel: (f"{module}@{rel}" if len(module_names[module]) > 1 else module)
+        for rel, module in module_names_by_path.items()
+    }
+    cycles = [
+        sorted(display_names[rel] for rel in component)
+        for component in _find_cycles(adjacency)
+    ]
+    cycles.sort()
+    dependents_by_module: dict[str, set[str]] = defaultdict(set)
+    for source, targets in adjacency.items():
+        for target in targets:
+            dependents_by_module[target].add(source)
+
     module_metrics = []
-    for path, module, _, lines, complexity in parsed:
-        imports = adjacency.get(module, set())
-        dependents = {source for source, targets in adjacency.items() if module in targets}
+    for path, _module, _, lines, complexity in parsed:
+        rel = path.relative_to(base).as_posix()
+        imports = adjacency.get(rel, set())
+        dependents = dependents_by_module.get(rel, set())
         module_metrics.append({
-            "module": module,
-            "path": path.relative_to(base).as_posix(),
+            "module": display_names[rel],
+            "path": rel,
             "lines": lines,
             "complexity": complexity,
             "imports": len(imports),
@@ -322,6 +419,20 @@ def scan_repository(
             round(sum(item["complexity"] for item in module_metrics) / len(module_metrics), 2)
             if module_metrics else 0
         ),
+        "functions": sorted(
+            function_metrics, key=lambda item: (str(item["path"]), int(item["line"]))
+        ),
+        "average_function_complexity": (
+            round(
+                sum(int(item["complexity"]) for item in function_metrics) / len(function_metrics),
+                2,
+            )
+            if function_metrics else 0
+        ),
+        "max_function_complexity": max(
+            (int(item["complexity"]) for item in function_metrics), default=0
+        ),
+        "boundary_violations": [],
     }
     graph.nodes.sort(key=lambda item: (item.kind, item.path, item.line or 0, item.label))
     graph.edges.sort(key=lambda item: (item.kind, item.source, item.target))

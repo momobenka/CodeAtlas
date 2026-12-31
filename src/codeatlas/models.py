@@ -41,7 +41,7 @@ class Graph:
         kinds = ("file", "directory", "package", "module", "class", "function")
         counts = {kind: sum(node.kind == kind for node in self.nodes) for kind in kinds}
         return {
-            "schema_version": 2,
+            "schema_version": 3,
             "root": self.root,
             "summary": {
                 "files": counts["file"],

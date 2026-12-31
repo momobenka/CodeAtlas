@@ -84,7 +84,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="mark">⌘</div><div><h1>CodeAtlas</h1><div class="sub">Static architecture report · __ROOT__</div></div></div><div class="header-right">Offline report · schema v2</div></header>
+<header><div class="brand"><div class="mark">⌘</div><div><h1>CodeAtlas</h1><div class="sub">Static architecture report · __ROOT__</div></div></div><div class="header-right">Offline report · schema v3</div></header>
 <main>
 <section class="stats">
 <div class="stat"><strong>__FILES__</strong><span>Python files</span></div><div class="stat"><strong>__DIRS__</strong><span>Directories</span></div><div class="stat"><strong>__PACKAGES__</strong><span>Packages</span></div><div class="stat"><strong>__MODULES__</strong><span>Modules</span></div><div class="stat"><strong>__CLASSES__</strong><span>Classes</span></div><div class="stat"><strong>__FUNCTIONS__</strong><span>Functions</span></div><div class="stat"><strong>__CYCLES__</strong><span>Cycle groups</span></div><div class="stat"><strong>__ISSUES__</strong><span>Parse issues</span></div>
@@ -108,7 +108,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 <section class="panel">
 <div class="panel-head"><h2>Architecture metrics</h2><span class="hint">Static estimates · no runtime execution</span></div>
 <div class="metrics">
-<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div>
+<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div><div class="metric-card"><strong>__AVG_FUNCTION_COMPLEXITY__</strong><span>Average function complexity</span></div><div class="metric-card"><strong>__MAX_FUNCTION_COMPLEXITY__</strong><span>Highest function complexity</span></div><div class="metric-card"><strong>__BOUNDARY_VIOLATIONS__</strong><span>Boundary violations</span></div>
 </div>
 <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Lines</th><th>Complexity</th><th>Imports</th><th>Imported by</th><th>Action</th></tr></thead><tbody id="metrics-body"></tbody></table></div>
 </section>
@@ -149,10 +149,11 @@ function selectNode(id){selected=id;const n=byId.get(id);if(!n)return;selectionK
  const incoming=related.filter(e=>e.target===id).map(e=>byId.get(e.source)).filter(Boolean);
  const outgoing=related.filter(e=>e.source===id).map(e=>byId.get(e.target)).filter(Boolean);
  const moduleNode=n.kind==="module"?n:nodes.find(x=>x.kind==="module"&&x.path===n.path);
- const metric=(analysis.modules||[]).find(x=>moduleNode&&x.module===(moduleNode.qualified_name||moduleNode.label)&&x.path===moduleNode.path);
+ const metric=(analysis.modules||[]).find(x=>moduleNode&&x.path===moduleNode.path);
+ const functionMetric=(analysis.functions||[]).find(x=>x.path===n.path&&x.name===n.qualified_name);
  detailsEl.replaceChildren();const h=document.createElement("h3");h.textContent=n.qualified_name||n.label;const p=document.createElement("div");p.className="path";p.textContent=n.path+(n.line?" · line "+n.line:"");detailsEl.append(h,p);
  function kv(label,value){const d=document.createElement("div");d.className="kv";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value);d.append(a,b);detailsEl.append(d)}
- kv("Type",n.kind);if(metric){kv("Source lines",metric.lines);kv("Complexity estimate",metric.complexity);kv("Imports",metric.imports);kv("Imported by",metric.imported_by)}
+ kv("Type",n.kind);if(metric){kv("Source lines",metric.lines);kv("Complexity estimate",metric.complexity);kv("Imports",metric.imports);kv("Imported by",metric.imported_by)}if(functionMetric){kv("Function complexity",functionMetric.complexity);kv("Line range",functionMetric.line+"–"+functionMetric.end_line)}
  function depSection(label,list){const title=document.createElement("div");title.className="hint";title.style.marginTop="12px";title.textContent=label+" ("+list.length+")";detailsEl.append(title);const ul=document.createElement("ul");ul.className="dep-list";for(const item of list){const li=document.createElement("li"),button=document.createElement("button");button.textContent=item.qualified_name||item.label;button.onclick=()=>selectNode(item.id);li.append(button);ul.append(li)}if(!list.length){const none=document.createElement("div");none.className="hint";none.textContent="None detected";detailsEl.append(none)}else detailsEl.append(ul)}
  if(n.kind==="module"){depSection("Imports",outgoing);depSection("Imported by",incoming)}
  renderExplorer();drawGraph();
@@ -180,7 +181,7 @@ search.addEventListener("input",renderExplorer);typeFilter.addEventListener("cha
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{activeTab=button.dataset.tab;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));treeEl.hidden=activeTab!=="tree";resultsEl.hidden=activeTab!=="results"}));
 document.getElementById("fit").onclick=fitGraph;document.getElementById("reset").onclick=()=>{scale=1;offset={x:0,y:0};drawGraph()};
 document.getElementById("download-dot").onclick=()=>{const lines=["digraph CodeAtlas {",'  graph [rankdir="LR"];','  node [shape="box", style="rounded,filled", fillcolor="#e0f2fe"];'];for(const n of modules)lines.push("  "+JSON.stringify(n.id)+" [label="+JSON.stringify(n.qualified_name||n.label)+"];");for(const e of moduleEdges)lines.push("  "+JSON.stringify(e.source)+" -> "+JSON.stringify(e.target)+";");lines.push("}");const blob=new Blob([lines.join("\n")+"\n"],{type:"text/vnd.graphviz;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="codeatlas-dependencies.dot";a.click();URL.revokeObjectURL(url)};
-const metricBody=document.getElementById("metrics-body");for(const m of analysis.modules||[]){const tr=document.createElement("tr");for(const value of [m.module,m.lines,m.complexity,m.imports,m.imported_by]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}const action=document.createElement("td"),button=document.createElement("button");button.textContent="Inspect";button.onclick=()=>{const n=modules.find(x=>(x.qualified_name||x.label)===m.module&&x.path===m.path);if(n)selectNode(n.id)};action.append(button);tr.append(action);metricBody.append(tr)}
+const metricBody=document.getElementById("metrics-body");for(const m of analysis.modules||[]){const tr=document.createElement("tr");for(const value of [m.module,m.lines,m.complexity,m.imports,m.imported_by]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}const action=document.createElement("td"),button=document.createElement("button");button.textContent="Inspect";button.onclick=()=>{const n=modules.find(x=>x.path===m.path);if(n)selectNode(n.id)};action.append(button);tr.append(action);metricBody.append(tr)}
 renderExplorer();layout();resize();fitGraph();
 </script>
 </body></html>"""
@@ -198,6 +199,9 @@ renderExplorer();layout();resize();fitGraph();
         "__AVG_COMPLEXITY__": str(metrics.get("average_complexity", 0)),
         "__ISOLATED__": str(len(metrics.get("isolated_modules", []))),
         "__IMPORTS__": str(summary["internal_imports"]),
+        "__AVG_FUNCTION_COMPLEXITY__": str(metrics.get("average_function_complexity", 0)),
+        "__MAX_FUNCTION_COMPLEXITY__": str(metrics.get("max_function_complexity", 0)),
+        "__BOUNDARY_VIOLATIONS__": str(len(metrics.get("boundary_violations", []))),
         "__DATA__": payload,
     }
     for marker, value in replacements.items():

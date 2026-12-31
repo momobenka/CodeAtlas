@@ -1,6 +1,6 @@
 # Architecture
 
-CodeAtlas 0.5.0 is split into four main layers.
+CodeAtlas 0.9.0 release candidate is split into four main layers.
 
 ```text
 CLI (cli.py)
@@ -8,14 +8,14 @@ CLI (cli.py)
         ├── file discovery and AST parsing
         ├── module/package and symbol discovery
         ├── conservative import resolution
-        └── dependency and complexity analysis
+        └── dependency and module/function complexity analysis
               │
               ▼
         Graph model (models.py)
               │
               ▼
         Exporters (exporters.py)
-          ├── JSON schema v2
+          ├── JSON schema v3
           ├── offline interactive HTML explorer
           └── Graphviz DOT dependency graph
 ```
@@ -60,7 +60,7 @@ Circular dependencies are detected with Tarjan's strongly connected components a
 
 ## Complexity metric
 
-The current module-level estimate starts at 1 and adds one for common branch constructs (conditionals, loops, exception handlers and context managers), plus additional boolean operands. It is intentionally lightweight and should not be interpreted as a full McCabe score for individual functions.
+Module-level and function-level estimates start at 1 and add for common branch constructs (conditionals, loops, exception handlers and context managers), plus additional boolean operands. Function metrics exclude nested function and class bodies from the enclosing function score. It is intentionally lightweight and should not be interpreted as a full McCabe score for individual functions.
 
 ## Safety and scope
 

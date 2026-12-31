@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from codeatlas import __version__
 from codeatlas.exporters import write_dot, write_html, write_json
+from codeatlas.rules import evaluate_boundary_rules
 from codeatlas.scanner import scan_repository
 
 
@@ -36,6 +38,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="additional relative-path glob to exclude; may be repeated",
     )
     scan.add_argument(
+        "--rules",
+        type=Path,
+        default=None,
+        help="JSON file containing architectural import boundary rules",
+    )
+    scan.add_argument(
+        "--fail-on-violations",
+        action="store_true",
+        help="return exit code 1 when architectural boundary rules are violated",
+    )
+    scan.add_argument(
+        "--fail-on-issues",
+        action="store_true",
+        help="return exit code 1 when source files cannot be analyzed",
+    )
+    scan.add_argument(
         "--max-file-size",
         type=int,
         default=1_000_000,
@@ -49,8 +67,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.max_file_size < 1:
         parser.error("--max-file-size must be greater than zero")
+    if args.fail_on_violations and args.rules is None:
+        parser.error("--fail-on-violations requires --rules")
     try:
         graph = scan_repository(args.path, tuple(args.exclude), args.max_file_size)
+        if args.rules:
+            rule_document = json.loads(args.rules.read_text(encoding="utf-8"))
+            if not isinstance(rule_document, dict) or not isinstance(
+                rule_document.get("rules"), list
+            ):
+                raise ValueError("Boundary rules file must contain a top-level 'rules' list.")
+            graph.analysis["boundary_violations"] = evaluate_boundary_rules(
+                graph, rule_document["rules"]
+            )
+        else:
+            graph.analysis["boundary_violations"] = []
         write_html(graph, args.html)
         if args.json:
             write_json(graph, args.json)
@@ -71,12 +102,31 @@ def main(argv: list[str] | None = None) -> int:
         f"Isolated modules: {summary['isolated_modules']}"
     )
     if summary["issues"]:
-        print(f"Encountered {summary['issues']} parse issue(s); see the JSON export for details.")
+        print(f"Encountered {summary['issues']} parse/read issue(s).", file=sys.stderr)
+        for issue in graph.issues[:20]:
+            location = f":{issue.line}" if issue.line else ""
+            print(
+                f"  {issue.path}{location}: {issue.message}",
+                file=sys.stderr,
+            )
+        if len(graph.issues) > 20:
+            print(f"  ... and {len(graph.issues) - 20} more issue(s).", file=sys.stderr)
+    violations = graph.analysis.get("boundary_violations", [])
+    print(f"Architecture boundary violations: {len(violations)}")
+    for violation in violations:
+        print(
+            f"  {violation['rule']}: {violation['source']} -> {violation['target']}",
+            file=sys.stderr,
+        )
     print(f"HTML report: {args.html}")
     if args.json:
         print(f"JSON graph:  {args.json}")
     if args.dot:
         print(f"DOT graph:   {args.dot}")
+    if args.fail_on_issues and summary["issues"]:
+        return 1
+    if args.fail_on_violations and graph.analysis.get("boundary_violations"):
+        return 1
     return 0
 
 

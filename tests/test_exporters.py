@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from codeatlas.exporters import write_dot, write_html, write_json
+from codeatlas.models import Graph, Node
 from codeatlas.scanner import scan_repository
 
 
@@ -19,9 +20,10 @@ def test_exports_json_html_and_dot(tmp_path: Path) -> None:
     dot_path = write_dot(graph, tmp_path / "out" / "graph.dot")
 
     payload = json.loads(json_path.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == 2
+    assert payload["schema_version"] == 3
     assert payload["summary"]["functions"] == 1
     assert "analysis" in payload
+    assert "functions" in payload["analysis"]
 
     page = html_path.read_text(encoding="utf-8")
     assert "CodeAtlas" in page
@@ -38,7 +40,9 @@ def test_exports_json_html_and_dot(tmp_path: Path) -> None:
 
 
 def test_dot_escapes_module_names(tmp_path: Path) -> None:
-    (tmp_path / 'odd"name.py').write_text("VALUE = 1\n", encoding="utf-8")
-    graph = scan_repository(tmp_path)
+    graph = Graph(
+        root=str(tmp_path),
+        nodes=[Node('module:odd"name', "module", 'odd"name', 'odd"name.py')],
+    )
     dot = write_dot(graph, tmp_path / "graph.dot").read_text(encoding="utf-8")
-    assert "digraph CodeAtlas" in dot
+    assert r'"module:odd\"name" [label="odd\"name"];' in dot

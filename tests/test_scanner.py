@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from codeatlas.scanner import scan_repository
+from codeatlas.scanner import _find_cycles, scan_repository
 
 
 def test_finds_symbols_and_internal_imports(tmp_path: Path) -> None:
@@ -72,9 +72,12 @@ def test_resolves_relative_imports_in_namespace_packages(tmp_path: Path) -> None
 def test_json_summary_includes_architecture_analysis(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text("def main():\n    return 1\n", encoding="utf-8")
     payload = scan_repository(tmp_path).to_dict()
-    assert payload["schema_version"] == 2
+    assert payload["schema_version"] == 3
     assert payload["summary"]["modules"] == 1
     assert payload["analysis"]["total_lines"] == 2
+    assert payload["analysis"]["functions"][0]["name"] == "main"
+    assert payload["analysis"]["functions"][0]["complexity"] == 1
+    assert payload["analysis"]["boundary_violations"] == []
 
 
 def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
@@ -122,3 +125,56 @@ def test_handles_invalid_root_and_file_size_limit(tmp_path: Path) -> None:
         raise AssertionError("Expected ValueError for a file root")
     graph = scan_repository(tmp_path, max_file_size=4)
     assert graph.to_dict()["summary"]["files"] == 0
+
+
+def test_reads_python_source_encoding_cookie(tmp_path: Path) -> None:
+    source = tmp_path / "encoded.py"
+    source.write_bytes("# -*- coding: cp1252 -*-\nname = 'caf\xe9'\n".encode("cp1252"))
+    graph = scan_repository(tmp_path)
+    assert graph.to_dict()["summary"]["files"] == 1
+    assert graph.issues == []
+
+
+def test_cycle_detection_handles_deep_dependency_graph() -> None:
+    size = 1800
+    adjacency = {f"module_{index}": {f"module_{index + 1}"} for index in range(size - 1)}
+    adjacency[f"module_{size - 1}"] = {"module_0"}
+    cycles = _find_cycles(adjacency)
+    assert len(cycles) == 1
+    assert len(cycles[0]) == size
+
+
+def test_function_complexity_excludes_nested_function_body(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text(
+        "def outer():\n"
+        "    def inner():\n"
+        "        if True:\n"
+        "            return 1\n"
+        "    return inner()\n",
+        encoding="utf-8",
+    )
+    graph = scan_repository(tmp_path)
+    metrics = graph.analysis["functions"]
+    assert [item["name"] for item in metrics] == ["outer", "outer.inner"]
+    assert metrics[0]["complexity"] == 1
+    assert metrics[1]["complexity"] == 2
+    assert any(node.qualified_name == "outer.inner" for node in graph.nodes)
+
+
+def test_oversized_files_are_reported(tmp_path: Path) -> None:
+    (tmp_path / "large.py").write_text("value = 123456789\n", encoding="utf-8")
+    graph = scan_repository(tmp_path, max_file_size=4)
+    assert graph.to_dict()["summary"]["files"] == 0
+    assert "larger than the 4-byte limit" in graph.issues[0].message
+
+
+def test_scanner_never_executes_analyzed_source(tmp_path: Path) -> None:
+    marker = tmp_path / "should-not-exist.txt"
+    source = tmp_path / "danger.py"
+    source.write_text(
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('executed')\n",
+        encoding="utf-8",
+    )
+    scan_repository(tmp_path)
+    assert not marker.exists()

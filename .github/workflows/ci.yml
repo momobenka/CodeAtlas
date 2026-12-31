@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/v0.5.0"]
+    branches: [main, "feature/**"]
   pull_request:
     branches: [main]
 
 concurrency:
-  group: codeatlas-ci-${{ github.ref }}
+  group: codeatlas-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -15,51 +15,59 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
-
+    name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: macos-latest
+            python-version: "3.10"
+          - os: macos-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.10"
+          - os: windows-latest
+            python-version: "3.13"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
-
       - name: Run tests
         run: python -m pytest
-
       - name: Check package build
         run: |
-          python -m pip install build
-          python -m build
+          python -m build --outdir dist
+          python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable,'-m','twine','check',*glob.glob('dist/*')])"
+          python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable,'-m','pip','install','--no-deps','--force-reinstall',glob.glob('dist/*.whl')[0]])"
+          python -m codeatlas --version
 
   lint:
     name: Ruff
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install Ruff
         run: python -m pip install "ruff>=0.5"
-
       - name: Lint
         run: ruff check .
