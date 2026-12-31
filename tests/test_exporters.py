@@ -19,9 +19,10 @@ def test_exports_json_html_and_dot(tmp_path: Path) -> None:
     dot_path = write_dot(graph, tmp_path / "out" / "graph.dot")
 
     payload = json.loads(json_path.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == 2
+    assert payload["schema_version"] == 3
     assert payload["summary"]["functions"] == 1
     assert "analysis" in payload
+    assert "functions" in payload["analysis"]
 
     page = html_path.read_text(encoding="utf-8")
     assert "CodeAtlas" in page
