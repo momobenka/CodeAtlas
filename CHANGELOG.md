@@ -21,12 +21,13 @@ All notable changes to CodeAtlas are documented here.
 - Python source encoding-cookie support.
 - Explicit diagnostics for files skipped by the size limit.
 - Iterative strongly connected component traversal to avoid recursion-depth failures.
-- CI matrix for Python 3.10–3.13 on Linux, macOS and Windows.
+- CI matrix for Python 3.10–3.13 on Linux and Python 3.10/3.13 on macOS and Windows.
 
 ### Changed
 - JSON graph schema advanced to version 3.
 - Function complexity is included in JSON and HTML report details.
-- Ruff formatting is checked in CI.
+- Ruff linting is checked in CI.
+- A machine-readable JSON Schema v3 is published and validated in tests.
 
 ## [0.5.0] - 2026-12-31
 
