@@ -1,6 +1,6 @@
 # JSON graph format (schema version 3)
 
-CodeAtlas emits a versioned JSON document. Consumers should check schema_version before reading fields and should tolerate additional fields in future compatible releases.
+CodeAtlas emits a versioned JSON document. The machine-readable JSON Schema is available at [schemas/codeatlas-v3.schema.json](../schemas/codeatlas-v3.schema.json). Consumers should check schema_version before reading fields and should tolerate additional fields in future compatible releases.
 
 ## Top-level fields
 
