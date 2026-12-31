@@ -124,3 +124,44 @@ def test_handles_invalid_root_and_file_size_limit(tmp_path: Path) -> None:
         raise AssertionError("Expected ValueError for a file root")
     graph = scan_repository(tmp_path, max_file_size=4)
     assert graph.to_dict()["summary"]["files"] == 0
+
+
+
+def test_reads_python_source_encoding_cookie(tmp_path: Path) -> None:
+    source = tmp_path / "encoded.py"
+    source.write_bytes("# -*- coding: cp1252 -*-\nname = 'caf\xe9'\n".encode("cp1252"))
+    graph = scan_repository(tmp_path)
+    assert graph.to_dict()["summary"]["files"] == 1
+    assert graph.issues == []
+
+
+def test_cycle_detection_handles_deep_dependency_graph() -> None:
+    size = 1800
+    adjacency = {f"module_{index}": {f"module_{index + 1}"} for index in range(size - 1)}
+    adjacency[f"module_{size - 1}"] = {"module_0"}
+    cycles = _find_cycles(adjacency)
+    assert len(cycles) == 1
+    assert len(cycles[0]) == size
+
+
+def test_function_complexity_excludes_nested_function_body(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text(
+        "def outer():\n"
+        "    def inner():\n"
+        "        if True:\n"
+        "            return 1\n"
+        "    return inner()\n",
+        encoding="utf-8",
+    )
+    graph = scan_repository(tmp_path)
+    metrics = graph.analysis["functions"]
+    assert [item["name"] for item in metrics] == ["outer", "outer.inner"]
+    assert metrics[0]["complexity"] == 1
+    assert metrics[1]["complexity"] == 2
+
+
+def test_oversized_files_are_reported(tmp_path: Path) -> None:
+    (tmp_path / "large.py").write_text("value = 123456789\n", encoding="utf-8")
+    graph = scan_repository(tmp_path, max_file_size=4)
+    assert graph.to_dict()["summary"]["files"] == 0
+    assert "larger than the 4-byte limit" in graph.issues[0].message
