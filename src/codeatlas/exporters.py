@@ -149,7 +149,7 @@ function selectNode(id){selected=id;const n=byId.get(id);if(!n)return;selectionK
  const incoming=related.filter(e=>e.target===id).map(e=>byId.get(e.source)).filter(Boolean);
  const outgoing=related.filter(e=>e.source===id).map(e=>byId.get(e.target)).filter(Boolean);
  const moduleNode=n.kind==="module"?n:nodes.find(x=>x.kind==="module"&&x.path===n.path);
- const metric=(analysis.modules||[]).find(x=>moduleNode&&x.module===(moduleNode.qualified_name||moduleNode.label)&&x.path===moduleNode.path);
+ const metric=(analysis.modules||[]).find(x=>moduleNode&&x.path===moduleNode.path);
  const functionMetric=(analysis.functions||[]).find(x=>x.path===n.path&&x.name===n.qualified_name);
  detailsEl.replaceChildren();const h=document.createElement("h3");h.textContent=n.qualified_name||n.label;const p=document.createElement("div");p.className="path";p.textContent=n.path+(n.line?" · line "+n.line:"");detailsEl.append(h,p);
  function kv(label,value){const d=document.createElement("div");d.className="kv";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value);d.append(a,b);detailsEl.append(d)}
@@ -181,7 +181,7 @@ search.addEventListener("input",renderExplorer);typeFilter.addEventListener("cha
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{activeTab=button.dataset.tab;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));treeEl.hidden=activeTab!=="tree";resultsEl.hidden=activeTab!=="results"}));
 document.getElementById("fit").onclick=fitGraph;document.getElementById("reset").onclick=()=>{scale=1;offset={x:0,y:0};drawGraph()};
 document.getElementById("download-dot").onclick=()=>{const lines=["digraph CodeAtlas {",'  graph [rankdir="LR"];','  node [shape="box", style="rounded,filled", fillcolor="#e0f2fe"];'];for(const n of modules)lines.push("  "+JSON.stringify(n.id)+" [label="+JSON.stringify(n.qualified_name||n.label)+"];");for(const e of moduleEdges)lines.push("  "+JSON.stringify(e.source)+" -> "+JSON.stringify(e.target)+";");lines.push("}");const blob=new Blob([lines.join("\n")+"\n"],{type:"text/vnd.graphviz;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="codeatlas-dependencies.dot";a.click();URL.revokeObjectURL(url)};
-const metricBody=document.getElementById("metrics-body");for(const m of analysis.modules||[]){const tr=document.createElement("tr");for(const value of [m.module,m.lines,m.complexity,m.imports,m.imported_by]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}const action=document.createElement("td"),button=document.createElement("button");button.textContent="Inspect";button.onclick=()=>{const n=modules.find(x=>(x.qualified_name||x.label)===m.module&&x.path===m.path);if(n)selectNode(n.id)};action.append(button);tr.append(action);metricBody.append(tr)}
+const metricBody=document.getElementById("metrics-body");for(const m of analysis.modules||[]){const tr=document.createElement("tr");for(const value of [m.module,m.lines,m.complexity,m.imports,m.imported_by]){const td=document.createElement("td");td.textContent=String(value);tr.append(td)}const action=document.createElement("td"),button=document.createElement("button");button.textContent="Inspect";button.onclick=()=>{const n=modules.find(x=>x.path===m.path);if(n)selectNode(n.id)};action.append(button);tr.append(action);metricBody.append(tr)}
 renderExplorer();layout();resize();fitGraph();
 </script>
 </body></html>"""
