@@ -4,7 +4,7 @@
 
 CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph, a self-contained HTML report and a Graphviz DOT dependency graph.
 
-> Status: early development (0.5.0). Python analysis is supported; additional languages are on the roadmap.
+> Status: 0.9.0 release-candidate development. Python is the supported analysis language for the 1.0 line.
 
 ## What it helps you see
 
@@ -13,7 +13,7 @@ CodeAtlas is a lightweight, local-first static analysis tool. It scans Python so
 - **Circular dependencies:** strongly connected module groups.
 - **Architecture metrics:** source lines, estimated module complexity, dependency counts and isolated modules.
 - **Hotspots:** modules with the most outgoing or incoming dependencies.
-- **Portable output:** JSON schema v2, standalone HTML and Graphviz DOT.
+- **Portable output:** JSON schema v3, standalone HTML and Graphviz DOT.
 - **Safe by design:** source files are parsed with Python's AST; project code is never imported or executed.
 
 CodeAtlas is an architecture discovery aid, not a security scanner or a replacement for tests and code review.
@@ -49,7 +49,7 @@ python -m codeatlas scan . --html report.html
 
 ```text
 codeatlas [--version]
-codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES]
+codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES] [--fail-on-issues]
 ```
 
 Examples:
@@ -94,11 +94,11 @@ Circular dependencies are found using strongly connected components. Each report
 
 ### Complexity
 
-The current metric is a lightweight module-level estimate. It starts at 1 and adds for common branching constructs and boolean operators. It is useful for rough architectural comparison, not as a full per-function McCabe complexity report.
+Complexity is reported at both module and function level. The estimate is lightweight. It starts at 1 and adds for common branching constructs and boolean operators. It is useful for rough architectural comparison, not as a full per-function McCabe complexity report.
 
-## JSON schema v2
+## JSON schema v3
 
-The JSON export contains `summary`, `nodes`, `edges`, `issues` and `analysis`. The analysis object includes per-module metrics, dependency cycles, isolated modules, most-dependent modules, most-imported modules, total source lines and average estimated complexity.
+The JSON export contains summary, nodes, edges, issues and analysis. Analysis includes module and function complexity metrics, dependency cycles, isolated modules, dependency hotspots, total source lines and average complexity. Schema v3 is documented in docs/JSON_SCHEMA.md.
 
 See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline.
 
@@ -123,10 +123,12 @@ Contributions are welcome. Please open an issue before making large or breaking 
 
 ## Roadmap
 
+- [x] Function-level complexity metrics.
 - [ ] Configurable architectural boundary rules.
-- [ ] TypeScript / JavaScript parsing behind a parser interface.
-- [ ] Optional Git history overlays.
-- [ ] Function-level complexity and richer symbol references.
+- [ ] Stable Python API and JSON schema v3.
+- [ ] Cross-platform validation on Windows, macOS and Linux.
+- [ ] PyPI distribution and verified installation workflow.
+- [ ] TypeScript / JavaScript support is intentionally deferred until after 1.0.
 
 ## License
 
