@@ -77,6 +77,7 @@ def test_json_summary_includes_architecture_analysis(tmp_path: Path) -> None:
     assert payload["analysis"]["total_lines"] == 2
     assert payload["analysis"]["functions"][0]["name"] == "main"
     assert payload["analysis"]["functions"][0]["complexity"] == 1
+    assert payload["analysis"]["boundary_violations"] == []
 
 
 def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
