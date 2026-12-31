@@ -78,6 +78,54 @@ class ComplexityVisitor(ast.NodeVisitor):
         super().generic_visit(node)
 
 
+
+class FunctionComplexityVisitor(ComplexityVisitor):
+    """Measure one function without counting nested definitions."""
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        return
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        return
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        return
+
+
+class FunctionMetricVisitor(ast.NodeVisitor):
+    """Collect deterministic complexity metrics for declared functions."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.scope: list[str] = []
+        self.metrics: list[dict[str, int | str]] = []
+
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        visitor = FunctionComplexityVisitor()
+        for statement in node.body:
+            visitor.visit(statement)
+        self.metrics.append({
+            "name": ".".join([*self.scope, node.name]),
+            "path": self.path,
+            "line": node.lineno,
+            "end_line": getattr(node, "end_lineno", node.lineno) or node.lineno,
+            "complexity": visitor.complexity,
+        })
+        self.scope.append(node.name)
+        for statement in node.body:
+            self.visit(statement)
+        self.scope.pop()
+
+    visit_FunctionDef = _visit_function
+    visit_AsyncFunctionDef = _visit_function
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self.scope.append(node.name)
+        for statement in node.body:
+            self.visit(statement)
+        self.scope.pop()
+
+
 def _resolve_imports(
     tree: ast.Module, current: str, known: set[str], is_package: bool = False
 ) -> set[str]:
@@ -264,6 +312,7 @@ def scan_repository(
     module_paths: dict[str, str] = {}
     module_ids_by_path: dict[str, str] = {}
     parsed: list[tuple[Path, str, ast.Module, int, int]] = []
+    function_metrics: list[dict[str, int | str]] = []
     for path in source_files:
         relative = path.relative_to(base)
         rel = relative.as_posix()
@@ -304,6 +353,9 @@ def scan_repository(
         visitor.visit(tree)
         graph.nodes.extend(visitor.nodes)
         graph.edges.extend(visitor.edges)
+        function_visitor = FunctionMetricVisitor(rel)
+        function_visitor.visit(tree)
+        function_metrics.extend(function_visitor.metrics)
 
     known = set(module_paths)
     adjacency: dict[str, set[str]] = defaultdict(set)
@@ -342,6 +394,19 @@ def scan_repository(
         "average_complexity": (
             round(sum(item["complexity"] for item in module_metrics) / len(module_metrics), 2)
             if module_metrics else 0
+        ),
+        "functions": sorted(
+            function_metrics, key=lambda item: (str(item["path"]), int(item["line"]))
+        ),
+        "average_function_complexity": (
+            round(
+                sum(int(item["complexity"]) for item in function_metrics) / len(function_metrics),
+                2,
+            )
+            if function_metrics else 0
+        ),
+        "max_function_complexity": max(
+            (int(item["complexity"]) for item in function_metrics), default=0
         ),
     }
     graph.nodes.sort(key=lambda item: (item.kind, item.path, item.line or 0, item.label))
