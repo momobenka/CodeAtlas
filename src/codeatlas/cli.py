@@ -100,7 +100,10 @@ def main(argv: list[str] | None = None) -> int:
         f"Isolated modules: {summary['isolated_modules']}"
     )
     if summary["issues"]:
-        print(f"Encountered {summary['issues']} parse/read issue(s); see the JSON export for details.")
+        print(
+            f"Encountered {summary['issues']} parse/read issue(s); "
+            "see the JSON export for details."
+        )
     violations = graph.analysis.get("boundary_violations", [])
     print(f"Architecture boundary violations: {len(violations)}")
     print(f"HTML report: {args.html}")
