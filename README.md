@@ -103,7 +103,7 @@ Complexity is reported at both module and function level. The estimate is lightw
 
 The JSON export contains summary, nodes, edges, issues and analysis. Analysis includes module and function complexity metrics, dependency cycles, isolated modules, dependency hotspots, total source lines and average complexity. Schema v3 is documented in docs/JSON_SCHEMA.md.
 
-See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/API.md](docs/API.md) for the public Python API, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline, [docs/BOUNDARY_RULES.md](docs/BOUNDARY_RULES.md) for dependency boundary checks and [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for benchmarking.
+See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/API.md](docs/API.md) for the public Python API, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline, [docs/BOUNDARY_RULES.md](docs/BOUNDARY_RULES.md) for dependency boundary checks and [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for benchmarking and [docs/RELEASE.md](docs/RELEASE.md) for the release process.
 
 ## Development
 
