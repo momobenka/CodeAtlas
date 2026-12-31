@@ -158,6 +158,7 @@ def test_function_complexity_excludes_nested_function_body(tmp_path: Path) -> No
     assert [item["name"] for item in metrics] == ["outer", "outer.inner"]
     assert metrics[0]["complexity"] == 1
     assert metrics[1]["complexity"] == 2
+    assert any(node.qualified_name == "outer.inner" for node in graph.nodes)
 
 
 def test_oversized_files_are_reported(tmp_path: Path) -> None:
