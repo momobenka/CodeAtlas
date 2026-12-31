@@ -4,7 +4,7 @@
 
 CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph, a self-contained HTML report and a Graphviz DOT dependency graph.
 
-> Status: 1.0.0 stable release candidate. Python is the supported analysis language.
+> Status: 1.0.0 release candidate. Python is the supported analysis language.
 
 ## What it helps you see
 
