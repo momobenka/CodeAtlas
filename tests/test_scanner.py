@@ -126,7 +126,6 @@ def test_handles_invalid_root_and_file_size_limit(tmp_path: Path) -> None:
     assert graph.to_dict()["summary"]["files"] == 0
 
 
-
 def test_reads_python_source_encoding_cookie(tmp_path: Path) -> None:
     source = tmp_path / "encoded.py"
     source.write_bytes("# -*- coding: cp1252 -*-\nname = 'caf\xe9'\n".encode("cp1252"))
