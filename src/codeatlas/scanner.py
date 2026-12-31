@@ -381,7 +381,7 @@ def scan_repository(
     ]
     cycles.sort()
     module_metrics = []
-    for path, module, _, lines, complexity in parsed:
+    for path, _module, _, lines, complexity in parsed:
         rel = path.relative_to(base).as_posix()
         imports = adjacency.get(rel, set())
         dependents = {source for source, targets in adjacency.items() if rel in targets}
