@@ -67,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.max_file_size < 1:
         parser.error("--max-file-size must be greater than zero")
+    if args.fail_on_violations and args.rules is None:
+        parser.error("--fail-on-violations requires --rules")
     try:
         graph = scan_repository(args.path, tuple(args.exclude), args.max_file_size)
         if args.rules:
