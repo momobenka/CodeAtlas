@@ -85,9 +85,9 @@ def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
     ids = {node.id for node in graph.nodes}
     assert "directory:src" in ids
     assert "directory:src/demo" in ids
-    assert "package:src/demo" in ids
+    assert "package:src.demo" in ids
     assert any(
-        edge.source == "package:src/demo" and edge.target == "module:src.demo.app"
+        edge.source == "package:src.demo" and edge.target == "module:src.demo.app"
         for edge in graph.edges
     )
 
