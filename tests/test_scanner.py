@@ -164,3 +164,15 @@ def test_oversized_files_are_reported(tmp_path: Path) -> None:
     graph = scan_repository(tmp_path, max_file_size=4)
     assert graph.to_dict()["summary"]["files"] == 0
     assert "larger than the 4-byte limit" in graph.issues[0].message
+
+
+def test_scanner_never_executes_analyzed_source(tmp_path: Path) -> None:
+    marker = tmp_path / "should-not-exist.txt"
+    source = tmp_path / "danger.py"
+    source.write_text(
+        "from pathlib import Path\\n"
+        f"Path({str(marker)!r}).write_text('executed')\\n",
+        encoding="utf-8",
+    )
+    scan_repository(tmp_path)
+    assert not marker.exists()
