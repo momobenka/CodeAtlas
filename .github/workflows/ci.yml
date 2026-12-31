@@ -36,7 +36,10 @@ jobs:
       - name: Run tests
         run: python -m pytest
       - name: Check package build
-        run: python -m build
+        run: |
+          python -m build --outdir dist
+          python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable,'-m','pip','install','--no-deps',glob.glob('dist/*.whl')[0]])"
+          python -m codeatlas --version
 
   lint:
     name: Ruff
