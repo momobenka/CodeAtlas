@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from codeatlas.scanner import scan_repository
+from codeatlas.scanner import _find_cycles, scan_repository
 
 
 def test_finds_symbols_and_internal_imports(tmp_path: Path) -> None:
@@ -72,9 +72,11 @@ def test_resolves_relative_imports_in_namespace_packages(tmp_path: Path) -> None
 def test_json_summary_includes_architecture_analysis(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text("def main():\n    return 1\n", encoding="utf-8")
     payload = scan_repository(tmp_path).to_dict()
-    assert payload["schema_version"] == 2
+    assert payload["schema_version"] == 3
     assert payload["summary"]["modules"] == 1
     assert payload["analysis"]["total_lines"] == 2
+    assert payload["analysis"]["functions"][0]["name"] == "main"
+    assert payload["analysis"]["functions"][0]["complexity"] == 1
 
 
 def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
