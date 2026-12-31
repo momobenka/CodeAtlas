@@ -49,7 +49,7 @@ python -m codeatlas scan . --html report.html
 
 ```text
 codeatlas [--version]
-codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES] [--fail-on-issues]
+codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES] [--rules FILE] [--fail-on-issues] [--fail-on-violations]
 ```
 
 Examples:
@@ -63,6 +63,9 @@ codeatlas scan ./src --html report.html --json graph.json --dot dependencies.dot
 
 # Exclude generated and vendored sources
 codeatlas scan . --exclude "*/generated/*" --exclude "*/vendor/*"
+
+# Enforce architecture boundaries
+codeatlas scan . --rules boundary-rules.json --fail-on-violations
 ```
 
 The HTML report is always generated; JSON and DOT are optional. Default HTML output: `codeatlas-report.html`.
@@ -100,7 +103,7 @@ Complexity is reported at both module and function level. The estimate is lightw
 
 The JSON export contains summary, nodes, edges, issues and analysis. Analysis includes module and function complexity metrics, dependency cycles, isolated modules, dependency hotspots, total source lines and average complexity. Schema v3 is documented in docs/JSON_SCHEMA.md.
 
-See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline.
+See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline and [docs/BOUNDARY_RULES.md](docs/BOUNDARY_RULES.md) for dependency boundary checks.
 
 ## Development
 
@@ -117,14 +120,14 @@ Contributions are welcome. Please open an issue before making large or breaking 
 
 - Python source files only.
 - Import resolution is static and intentionally conservative.
-- Complexity is currently estimated at module level.
+- Static import resolution cannot infer runtime or dynamic dependencies.
 - The module graph is designed for interactive exploration; very large repositories may be easier to inspect via JSON or Graphviz.
 - Re-export semantics and complex import layouts can be ambiguous without executing code.
 
 ## Roadmap
 
 - [x] Function-level complexity metrics.
-- [ ] Configurable architectural boundary rules.
+- [x] Configurable architectural boundary rules.
 - [ ] Stable Python API and JSON schema v3.
 - [ ] Cross-platform validation on Windows, macOS and Linux.
 - [ ] PyPI distribution and verified installation workflow.
