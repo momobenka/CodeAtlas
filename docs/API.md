@@ -42,4 +42,4 @@ The evaluator returns a deterministically sorted list of dictionaries. Each viol
 
 ## Compatibility
 
-The public entry points are scan_repository and evaluate_boundary_rules. The graph payload is versioned independently through schema_version; consumers should check the version before reading analysis fields. CodeAtlas 1.0 will treat these entry points and schema v3 as the stable API surface.
+The public entry points are scan_repository and evaluate_boundary_rules. The graph payload is versioned independently through schema_version; consumers should check the version before reading analysis fields. CodeAtlas 1.0.0 defines these entry points and schema v3 as the stable API surface. Breaking changes to either require a new major version.
