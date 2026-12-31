@@ -35,3 +35,30 @@ def test_cli_fail_on_issues_returns_nonzero(tmp_path: Path) -> None:
         "scan", str(source), "--html", str(tmp_path / "report.html"), "--fail-on-issues"
     ])
     assert exit_code == 1
+
+
+def test_cli_enforces_boundary_rules(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    domain = source / "app" / "domain"
+    infrastructure = source / "app" / "infrastructure"
+    domain.mkdir(parents=True)
+    infrastructure.mkdir(parents=True)
+    (domain / "__init__.py").write_text("", encoding="utf-8")
+    (domain / "service.py").write_text(
+        "from app.infrastructure import database\\n", encoding="utf-8"
+    )
+    (infrastructure / "__init__.py").write_text("", encoding="utf-8")
+    (infrastructure / "database.py").write_text("VALUE = 1\\n", encoding="utf-8")
+    rules = tmp_path / "rules.json"
+    rules.write_text(
+        '{"rules":[{"name":"domain boundary","source":"app.domain.*",'
+        '"forbidden_targets":["app.infrastructure.*"]}]}',
+        encoding="utf-8",
+    )
+
+    exit_code = main([
+        "scan", str(source), "--html", str(tmp_path / "report.html"),
+        "--rules", str(rules), "--fail-on-violations",
+    ])
+
+    assert exit_code == 1
