@@ -2,18 +2,18 @@
 
 **Turn a Python repository into an explorable map of its architecture.**
 
-CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts modules, classes, functions and import relationships, then exports a portable JSON graph and a self-contained interactive HTML report.
+CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph, a self-contained HTML report and a Graphviz DOT dependency graph.
 
-> Status: early development (0.1.0). Python analysis is supported; additional languages are on the roadmap.
+> Status: early development (0.5.0). Python analysis is supported; additional languages are on the roadmap.
 
-## Why CodeAtlas?
+## What it helps you see
 
-Understanding an unfamiliar codebase often means opening files one by one and mentally reconstructing how modules connect. CodeAtlas automates the first pass:
-
-- **Repository overview:** see source files, modules, classes and functions in one graph.
-- **Import map:** inspect internal module dependencies and identify highly connected modules.
-- **Symbol inventory:** search for classes and functions, with source locations.
-- **Portable output:** generate JSON for integrations and a single HTML file for sharing.
+- **Repository structure:** expandable directory → package → module → class/function hierarchy.
+- **Dependency graph:** interactive module graph with selectable nodes, zoom and pan.
+- **Circular dependencies:** strongly connected module groups.
+- **Architecture metrics:** source lines, estimated module complexity, dependency counts and isolated modules.
+- **Hotspots:** modules with the most outgoing or incoming dependencies.
+- **Portable output:** JSON schema v2, standalone HTML and Graphviz DOT.
 - **Safe by design:** source files are parsed with Python's AST; project code is never imported or executed.
 
 CodeAtlas is an architecture discovery aid, not a security scanner or a replacement for tests and code review.
@@ -27,13 +27,17 @@ python -m venv .venv
 # macOS / Linux
 source .venv/bin/activate
 # Windows PowerShell
-# .venv\Scripts\Activate.ps1
+# .venv\\Scripts\\Activate.ps1
 
 python -m pip install -e .
-codeatlas scan . --html codeatlas-report.html --json codeatlas-graph.json
+codeatlas scan . --html codeatlas-report.html --json codeatlas-graph.json --dot codeatlas-dependencies.dot
 ```
 
-Open `codeatlas-report.html` in a browser. No server, account, API key or network connection is required.
+Open `codeatlas-report.html` in a browser. No server, account, API key or network connection is required. The DOT file can be rendered with Graphviz:
+
+```bash
+dot -Tsvg codeatlas-dependencies.dot -o dependencies.svg
+```
 
 To run from a source checkout without installing:
 
@@ -44,62 +48,59 @@ python -m codeatlas scan . --html report.html
 ## CLI
 
 ```text
-codeatlas scan PATH [--html FILE] [--json FILE] [--exclude PATTERN ...] [--max-file-size BYTES]
+codeatlas [--version]
+codeatlas scan PATH [--html FILE] [--json FILE] [--dot FILE] [--exclude PATTERN ...] [--max-file-size BYTES]
 ```
 
 Examples:
 
 ```bash
-# Analyze the current project
+# HTML report only
 codeatlas scan .
 
-# Skip generated and vendor directories
-codeatlas scan ./src --exclude "*/generated/*" --exclude "*/vendor/*"
+# All three output formats
+codeatlas scan ./src --html report.html --json graph.json --dot dependencies.dot
 
-# Produce both machine-readable and visual outputs
-codeatlas scan . --html report.html --json graph.json
+# Exclude generated and vendored sources
+codeatlas scan . --exclude "*/generated/*" --exclude "*/vendor/*"
 ```
 
-Default HTML output: `codeatlas-report.html`.
+The HTML report is always generated; JSON and DOT are optional. Default HTML output: `codeatlas-report.html`.
 
-The scanner ignores common virtual environments, caches, build outputs and hidden directories by default. Symlinked directories are not followed. Files larger than 1 MB are skipped by default.
+The scanner ignores common virtual environments, caches, build outputs and hidden directories by default. Symlinked files are skipped. Files larger than 1 MB are skipped by default.
 
-## What is extracted?
+## Exploring the HTML report
 
-| Element | Description |
-|---|---|
-| File | A Python source file, represented as a graph node |
-| Module | A dotted module name inferred from its path |
-| Class | Class declarations, including line numbers |
-| Function | Top-level and class methods, including line numbers |
-| Import | `import` and `from ... import ...` relationships |
-| Parse issue | Syntax or decoding errors, reported without stopping the scan |
+- Use **Hierarchy** to expand and collapse the repository structure.
+- Use **Search results** to filter all discovered nodes by name, symbol or path.
+- Select a module to inspect its imports, dependents and available metrics.
+- Select a node in the graph; use the mouse wheel to zoom and drag empty space to pan.
+- Use **Fit graph** to fit the module graph into the viewport.
+- Use **Download DOT** to export the visible module dependency graph.
 
-Internal import edges are inferred from the repository's discovered module names. External imports are retained as metadata but are not drawn as internal graph edges.
+The report is a single offline HTML file. It does not load external scripts, fonts or services.
 
-## Output format
+## Analysis details
 
-The JSON export uses schema version `1`. It contains `nodes`, `edges`, `summary` and `issues`. Node IDs are stable for a given relative path and symbol name, but may change when files are renamed.
+### Import resolution
 
-Example:
+CodeAtlas resolves common absolute and relative imports against modules discovered in the scanned repository. For `from package import name`, it prefers a matching internal submodule and otherwise falls back to the nearest known package/module. This also supports common re-export patterns and implicit namespace-package layouts.
 
-```json
-{
-  "schema_version": 1,
-  "root": ".",
-  "summary": {
-    "files": 1,
-    "modules": 1,
-    "classes": 0,
-    "functions": 1,
-    "internal_imports": 0,
-    "issues": 0
-  },
-  "nodes": [],
-  "edges": [],
-  "issues": []
-}
-```
+Resolution is deliberately conservative. Dynamic imports, runtime plugin loading, and imports that cannot be mapped confidently are not represented as internal edges.
+
+### Dependency cycles
+
+Circular dependencies are found using strongly connected components. Each reported cycle group contains two or more module names that are mutually reachable through internal import edges.
+
+### Complexity
+
+The current metric is a lightweight module-level estimate. It starts at 1 and adds for common branching constructs and boolean operators. It is useful for rough architectural comparison, not as a full per-function McCabe complexity report.
+
+## JSON schema v2
+
+The JSON export contains `summary`, `nodes`, `edges`, `issues` and `analysis`. The analysis object includes per-module metrics, dependency cycles, isolated modules, most-dependent modules, most-imported modules, total source lines and average estimated complexity.
+
+See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline.
 
 ## Development
 
@@ -115,19 +116,17 @@ Contributions are welcome. Please open an issue before making large or breaking 
 ## Current limitations
 
 - Python source files only.
-- Import resolution is static and intentionally conservative; dynamic imports and runtime plugin loading are not resolved.
-- The graph represents module-level imports and declared symbols, not runtime call traces.
-- Namespace packages and complex import layouts may be represented approximately.
-- HTML graph layout is a lightweight built-in renderer; very large repositories may be easier to inspect via JSON.
+- Import resolution is static and intentionally conservative.
+- Complexity is currently estimated at module level.
+- The module graph is designed for interactive exploration; very large repositories may be easier to inspect via JSON or Graphviz.
+- Re-export semantics and complex import layouts can be ambiguous without executing code.
 
 ## Roadmap
 
-- [ ] Add TypeScript / JavaScript parsing behind a parser interface.
-- [ ] Add package and directory-level graph views.
-- [ ] Add configurable architectural boundary rules.
-- [ ] Add graph filtering and export formats such as Graphviz DOT.
-- [ ] Add optional Git history overlays.
-- [ ] Improve handling of namespace packages and re-exports.
+- [ ] Configurable architectural boundary rules.
+- [ ] TypeScript / JavaScript parsing behind a parser interface.
+- [ ] Optional Git history overlays.
+- [ ] Function-level complexity and richer symbol references.
 
 ## License
 

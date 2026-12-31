@@ -1,9 +1,9 @@
-"""Static Python source scanner. Scanned code is parsed, never imported or executed."""
-
+"""Static Python source scanner. Parsed source is never imported or executed."""
 from __future__ import annotations
 
 import ast
 import fnmatch
+from collections import defaultdict
 from pathlib import Path
 
 from codeatlas.models import Edge, Graph, Issue, Node
@@ -27,7 +27,7 @@ def _is_excluded(relative: str, patterns: tuple[str, ...]) -> bool:
 
 
 class SymbolVisitor(ast.NodeVisitor):
-    """Collect declared classes and functions without descending into nested scopes twice."""
+    """Collect module-level declarations and declarations inside classes."""
 
     def __init__(self, path: str, module_id: str) -> None:
         self.path = path
@@ -40,7 +40,8 @@ class SymbolVisitor(ast.NodeVisitor):
         qualified = ".".join([*self.scope, node.name])
         symbol_id = f"{self.path}::{qualified}"
         self.nodes.append(Node(symbol_id, "class", node.name, self.path, node.lineno, qualified))
-        self.edges.append(Edge(self.module_id, symbol_id, "contains"))
+        parent_id = f"{self.path}::" + ".".join(self.scope) if self.scope else self.module_id
+        self.edges.append(Edge(parent_id, symbol_id, "contains"))
         self.scope.append(node.name)
         for child in node.body:
             self.visit(child)
@@ -52,41 +53,128 @@ class SymbolVisitor(ast.NodeVisitor):
         self.nodes.append(Node(symbol_id, "function", node.name, self.path, node.lineno, qualified))
         parent_id = f"{self.path}::" + ".".join(self.scope) if self.scope else self.module_id
         self.edges.append(Edge(parent_id, symbol_id, "contains"))
-        # Do not inspect function bodies: nested declarations are implementation details
-        # and are deliberately excluded from this first version's symbol inventory.
 
     visit_FunctionDef = _visit_function
     visit_AsyncFunctionDef = _visit_function
 
 
-def _resolve_imports(tree: ast.Module, current: str, known: set[str], is_package: bool = False) -> set[str]:
+class ComplexityVisitor(ast.NodeVisitor):
+    """A lightweight cyclomatic-complexity estimate for each module."""
+
+    BRANCH_NODES = (
+        ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp,
+        ast.ExceptHandler, ast.With, ast.AsyncWith,
+    )
+
+    def __init__(self) -> None:
+        self.complexity = 1
+
+    def generic_visit(self, node: ast.AST) -> None:
+        if isinstance(node, self.BRANCH_NODES):
+            self.complexity += 1
+        elif isinstance(node, ast.BoolOp):
+            self.complexity += max(0, len(node.values) - 1)
+        super().generic_visit(node)
+
+
+def _resolve_imports(
+    tree: ast.Module, current: str, known: set[str], is_package: bool = False
+) -> set[str]:
+    """Resolve local absolute/relative imports conservatively.
+
+    A from-import is linked to a known submodule when possible, otherwise to
+    its nearest known package/module (covering common re-export patterns).
+    """
     resolved: set[str] = set()
-    package = current.split(".") if is_package else current.split(".")[:-1]
+    package_parts = current.split(".") if is_package else current.split(".")[:-1]
+
+    def closest_known(name: str) -> str | None:
+        parts = [part for part in name.split(".") if part]
+        for end in range(len(parts), 0, -1):
+            candidate = ".".join(parts[:end])
+            if candidate in known and candidate != current:
+                return candidate
+        return None
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            candidates = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base_parts = package.copy()
-            if node.level:
-                remove = max(0, node.level - 1)
-                if remove:
-                    base_parts = base_parts[:-remove]
-                base_parts.append(node.module or "")
-                base = ".".join(part for part in base_parts if part)
-            else:
-                base = node.module or ""
-            candidates = [base] if base else []
-            candidates.extend(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")
-        else:
+            for alias in node.names:
+                target = closest_known(alias.name)
+                if target:
+                    resolved.add(target)
             continue
-        for candidate in candidates:
-            parts = candidate.split(".")
-            for end in range(len(parts), 0, -1):
-                prefix = ".".join(parts[:end])
-                if prefix in known and prefix != current:
-                    resolved.add(prefix)
-                    break
+        if not isinstance(node, ast.ImportFrom):
+            continue
+
+        base_parts = package_parts.copy()
+        if node.level:
+            ascend = node.level - 1
+            if ascend > len(base_parts):
+                continue
+            if ascend:
+                base_parts = base_parts[:-ascend]
+            if node.module:
+                base_parts.extend(node.module.split("."))
+        elif node.module:
+            base_parts = node.module.split(".")
+        else:
+            base_parts = []
+
+        base = ".".join(base_parts)
+        if base:
+            target = closest_known(base)
+            if target:
+                resolved.add(target)
+        for alias in node.names:
+            if alias.name == "*":
+                continue
+            candidate = ".".join(part for part in (base, alias.name) if part)
+            target = closest_known(candidate)
+            if target:
+                resolved.add(target)
+            elif base:
+                target = closest_known(base)
+                if target:
+                    resolved.add(target)
     return resolved
+
+
+def _find_cycles(adjacency: dict[str, set[str]]) -> list[list[str]]:
+    """Find strongly connected components (Tarjan's algorithm)."""
+    index = 0
+    indices: dict[str, int] = {}
+    lowlinks: dict[str, int] = {}
+    stack: list[str] = []
+    on_stack: set[str] = set()
+    cycles: list[list[str]] = []
+
+    def connect(node: str) -> None:
+        nonlocal index
+        indices[node] = lowlinks[node] = index
+        index += 1
+        stack.append(node)
+        on_stack.add(node)
+        for neighbor in sorted(adjacency.get(node, set())):
+            if neighbor not in indices:
+                connect(neighbor)
+                lowlinks[node] = min(lowlinks[node], lowlinks[neighbor])
+            elif neighbor in on_stack:
+                lowlinks[node] = min(lowlinks[node], indices[neighbor])
+        if lowlinks[node] == indices[node]:
+            component: list[str] = []
+            while stack:
+                member = stack.pop()
+                on_stack.remove(member)
+                component.append(member)
+                if member == node:
+                    break
+            if len(component) > 1:
+                cycles.append(sorted(component))
+
+    for node in sorted(adjacency):
+        if node not in indices:
+            connect(node)
+    return sorted(cycles)
 
 
 def scan_repository(
@@ -94,15 +182,16 @@ def scan_repository(
     exclude: tuple[str, ...] = (),
     max_file_size: int = 1_000_000,
 ) -> Graph:
-    """Scan a directory and return a graph of Python modules, symbols and imports."""
+    """Scan Python files and return a graph with architecture metrics."""
     base = Path(root).expanduser().resolve()
     if not base.exists() or not base.is_dir():
         raise ValueError(f"Not a directory: {base}")
+    if max_file_size < 1:
+        raise ValueError("max_file_size must be greater than zero")
 
     graph = Graph(root=str(base))
-    patterns = tuple(exclude)
     source_files: list[Path] = []
-
+    patterns = tuple(exclude)
     for path in sorted(base.rglob("*.py")):
         relative = path.relative_to(base)
         rel = relative.as_posix()
@@ -118,38 +207,122 @@ def scan_repository(
             continue
         source_files.append(path)
 
-    module_paths: dict[str, str] = {}
-    parsed: list[tuple[Path, str, ast.Module]] = []
-
+    # Represent source-bearing directories as directories and Python packages.
+    directories: set[Path] = set()
     for path in source_files:
-        rel = path.relative_to(base).as_posix()
-        module = _module_name(path.relative_to(base))
-        module_id = f"module:{module or path.stem}"
+        parent = path.parent
+        while parent != base:
+            directories.add(parent)
+            parent = parent.parent
+
+    directory_ids: dict[Path, str] = {}
+    package_ids: dict[Path, str] = {}
+    for directory in sorted(directories, key=lambda item: (len(item.parts), item.as_posix())):
+        rel = directory.relative_to(base).as_posix()
+        directory_id = f"directory:{rel}"
+        directory_ids[directory] = directory_id
+        graph.nodes.append(Node(directory_id, "directory", directory.name, rel))
+        parent_id = directory_ids.get(directory.parent)
+        if parent_id:
+            graph.edges.append(Edge(parent_id, directory_id, "contains"))
+        package_name = ".".join(directory.relative_to(base).parts)
+        package_id = f"package:{package_name}"
+        package_ids[directory] = package_id
+        graph.nodes.append(
+            Node(package_id, "package", directory.name, rel, qualified_name=package_name)
+        )
+        graph.edges.append(Edge(directory_id, package_id, "contains"))
+
+    module_names: dict[str, list[str]] = defaultdict(list)
+    for path in source_files:
+        relative = path.relative_to(base)
+        module = _module_name(relative)
+        if not module and path.name == "__init__.py":
+            module = base.name
+        module_names[module].append(relative.as_posix())
+
+    module_paths: dict[str, str] = {}
+    module_ids_by_path: dict[str, str] = {}
+    parsed: list[tuple[Path, str, ast.Module, int, int]] = []
+    for path in source_files:
+        relative = path.relative_to(base)
+        rel = relative.as_posix()
+        module = _module_name(relative)
+        if not module and path.name == "__init__.py":
+            module = base.name
+        module_label = module or path.stem
+        module_id = f"module:{module_label}"
+        if len(module_names[module]) > 1:
+            module_id = f"{module_id}@{rel}"
+            graph.issues.append(Issue(
+                rel,
+                f"Ambiguous module name '{module}': multiple source files map to this import name; "
+                "imports to it are omitted.",
+            ))
+        else:
+            module_paths[module] = module_id
+        module_ids_by_path[rel] = module_id
         file_id = f"file:{rel}"
         graph.nodes.append(Node(file_id, "file", path.name, rel))
-        graph.nodes.append(Node(module_id, "module", module or path.stem, rel))
+        graph.nodes.append(Node(module_id, "module", module_label, rel))
         graph.edges.append(Edge(file_id, module_id, "defines"))
-        module_paths[module] = module_id
+        package_id = package_ids.get(path.parent)
+        if package_id:
+            graph.edges.append(Edge(package_id, module_id, "contains"))
         try:
             source = path.read_text(encoding="utf-8")
             tree = ast.parse(source, filename=rel)
         except (SyntaxError, UnicodeDecodeError, OSError) as exc:
-            line = getattr(exc, "lineno", None)
-            graph.issues.append(Issue(rel, str(exc), line))
+            graph.issues.append(Issue(rel, str(exc), getattr(exc, "lineno", None)))
             continue
-        parsed.append((path, module, tree))
+
+        complexity = ComplexityVisitor()
+        complexity.visit(tree)
+        parsed.append((path, module, tree, len(source.splitlines()), complexity.complexity))
         visitor = SymbolVisitor(rel, module_id)
         visitor.visit(tree)
         graph.nodes.extend(visitor.nodes)
         graph.edges.extend(visitor.edges)
 
     known = set(module_paths)
-    for path, module, tree in parsed:
-        current_id = module_paths[module]
-        is_package = path.name == "__init__.py"
-        for imported in sorted(_resolve_imports(tree, module, known, is_package)):
-            graph.edges.append(Edge(current_id, module_paths[imported], "imports"))
+    adjacency: dict[str, set[str]] = defaultdict(set)
+    for path, module, tree, _, _ in parsed:
+        for imported in sorted(_resolve_imports(tree, module, known, path.name == "__init__.py")):
+            source_id = module_ids_by_path[path.relative_to(base).as_posix()]
+            graph.edges.append(Edge(source_id, module_paths[imported], "imports"))
+            adjacency[module].add(imported)
 
+    cycles = _find_cycles(adjacency)
+    module_metrics = []
+    for path, module, _, lines, complexity in parsed:
+        imports = adjacency.get(module, set())
+        dependents = {source for source, targets in adjacency.items() if module in targets}
+        module_metrics.append({
+            "module": module,
+            "path": path.relative_to(base).as_posix(),
+            "lines": lines,
+            "complexity": complexity,
+            "imports": len(imports),
+            "imported_by": len(dependents),
+            "isolated": not imports and not dependents,
+        })
+
+    graph.analysis = {
+        "modules": sorted(module_metrics, key=lambda item: item["module"]),
+        "cycles": cycles,
+        "isolated_modules": sorted(item["module"] for item in module_metrics if item["isolated"]),
+        "most_dependent": sorted(
+            module_metrics, key=lambda item: (-item["imports"], item["module"])
+        )[:10],
+        "most_imported": sorted(
+            module_metrics, key=lambda item: (-item["imported_by"], item["module"])
+        )[:10],
+        "total_lines": sum(item["lines"] for item in module_metrics),
+        "average_complexity": (
+            round(sum(item["complexity"] for item in module_metrics) / len(module_metrics), 2)
+            if module_metrics else 0
+        ),
+    }
     graph.nodes.sort(key=lambda item: (item.kind, item.path, item.line or 0, item.label))
     graph.edges.sort(key=lambda item: (item.kind, item.source, item.target))
     return graph
