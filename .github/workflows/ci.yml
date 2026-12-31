@@ -53,6 +53,7 @@ jobs:
       - name: Check package build
         run: |
           python -m build --outdir dist
+          python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable,'-m','twine','check',*glob.glob('dist/*')])"
           python -c "import glob,subprocess,sys; subprocess.check_call([sys.executable,'-m','pip','install','--no-deps','--force-reinstall',glob.glob('dist/*.whl')[0]])"
           python -m codeatlas --version
 
