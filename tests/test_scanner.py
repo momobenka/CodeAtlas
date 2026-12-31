@@ -93,7 +93,7 @@ def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
 
 
 def test_root_init_file_has_a_stable_module_name(tmp_path: Path) -> None:
-    (tmp_path / "__init__.py").write_text("VALUE = 1\\n", encoding="utf-8")
+    (tmp_path / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
     graph = scan_repository(tmp_path)
     assert any(node.id == f"module:{tmp_path.name}" for node in graph.nodes)
     assert graph.analysis["modules"][0]["module"] == tmp_path.name
@@ -102,8 +102,8 @@ def test_root_init_file_has_a_stable_module_name(tmp_path: Path) -> None:
 def test_ambiguous_module_names_do_not_overwrite_nodes(tmp_path: Path) -> None:
     package = tmp_path / "sample"
     package.mkdir()
-    (package / "__init__.py").write_text("VALUE = 1\\n", encoding="utf-8")
-    (tmp_path / "sample.py").write_text("VALUE = 2\\n", encoding="utf-8")
+    (package / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (tmp_path / "sample.py").write_text("VALUE = 2\n", encoding="utf-8")
     graph = scan_repository(tmp_path)
     module_nodes = [node for node in graph.nodes if node.kind == "module"]
     assert len(module_nodes) == 2
