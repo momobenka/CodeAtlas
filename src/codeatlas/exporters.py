@@ -84,7 +84,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="mark">⌘</div><div><h1>CodeAtlas</h1><div class="sub">Static architecture report · __ROOT__</div></div></div><div class="header-right">Offline report · schema v2</div></header>
+<header><div class="brand"><div class="mark">⌘</div><div><h1>CodeAtlas</h1><div class="sub">Static architecture report · __ROOT__</div></div></div><div class="header-right">Offline report · schema v3</div></header>
 <main>
 <section class="stats">
 <div class="stat"><strong>__FILES__</strong><span>Python files</span></div><div class="stat"><strong>__DIRS__</strong><span>Directories</span></div><div class="stat"><strong>__PACKAGES__</strong><span>Packages</span></div><div class="stat"><strong>__MODULES__</strong><span>Modules</span></div><div class="stat"><strong>__CLASSES__</strong><span>Classes</span></div><div class="stat"><strong>__FUNCTIONS__</strong><span>Functions</span></div><div class="stat"><strong>__CYCLES__</strong><span>Cycle groups</span></div><div class="stat"><strong>__ISSUES__</strong><span>Parse issues</span></div>
@@ -108,7 +108,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 <section class="panel">
 <div class="panel-head"><h2>Architecture metrics</h2><span class="hint">Static estimates · no runtime execution</span></div>
 <div class="metrics">
-<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div>
+<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div><div class="metric-card"><strong>__AVG_FUNCTION_COMPLEXITY__</strong><span>Average function complexity</span></div><div class="metric-card"><strong>__MAX_FUNCTION_COMPLEXITY__</strong><span>Highest function complexity</span></div>
 </div>
 <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Lines</th><th>Complexity</th><th>Imports</th><th>Imported by</th><th>Action</th></tr></thead><tbody id="metrics-body"></tbody></table></div>
 </section>
@@ -198,6 +198,8 @@ renderExplorer();layout();resize();fitGraph();
         "__AVG_COMPLEXITY__": str(metrics.get("average_complexity", 0)),
         "__ISOLATED__": str(len(metrics.get("isolated_modules", []))),
         "__IMPORTS__": str(summary["internal_imports"]),
+        "__AVG_FUNCTION_COMPLEXITY__": str(metrics.get("average_function_complexity", 0)),
+        "__MAX_FUNCTION_COMPLEXITY__": str(metrics.get("max_function_complexity", 0)),
         "__DATA__": payload,
     }
     for marker, value in replacements.items():
