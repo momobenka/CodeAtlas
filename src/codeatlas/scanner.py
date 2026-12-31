@@ -55,6 +55,10 @@ class SymbolVisitor(ast.NodeVisitor):
         self.nodes.append(Node(symbol_id, "function", node.name, self.path, node.lineno, qualified))
         parent_id = f"{self.path}::" + ".".join(self.scope) if self.scope else self.module_id
         self.edges.append(Edge(parent_id, symbol_id, "contains"))
+        self.scope.append(node.name)
+        for child in node.body:
+            self.visit(child)
+        self.scope.pop()
 
     visit_FunctionDef = _visit_function
     visit_AsyncFunctionDef = _visit_function
