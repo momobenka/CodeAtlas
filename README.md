@@ -128,7 +128,7 @@ Contributions are welcome. Please open an issue before making large or breaking 
 - [x] Function-level complexity metrics.
 - [x] Configurable architectural boundary rules.
 - [x] Stable Python API and JSON schema v3.
-- [ ] Cross-platform validation on Windows, macOS and Linux.
+- [x] Cross-platform validation on Windows, macOS and Linux.
 - [ ] PyPI distribution and verified installation workflow.
 - [ ] TypeScript / JavaScript support is intentionally deferred until after 1.0.
 
