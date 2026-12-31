@@ -92,6 +92,25 @@ def test_builds_directory_and_package_hierarchy(tmp_path: Path) -> None:
     )
 
 
+def test_root_init_file_has_a_stable_module_name(tmp_path: Path) -> None:
+    (tmp_path / "__init__.py").write_text("VALUE = 1\\n", encoding="utf-8")
+    graph = scan_repository(tmp_path)
+    assert any(node.id == f"module:{tmp_path.name}" for node in graph.nodes)
+    assert graph.analysis["modules"][0]["module"] == tmp_path.name
+
+
+def test_ambiguous_module_names_do_not_overwrite_nodes(tmp_path: Path) -> None:
+    package = tmp_path / "sample"
+    package.mkdir()
+    (package / "__init__.py").write_text("VALUE = 1\\n", encoding="utf-8")
+    (tmp_path / "sample.py").write_text("VALUE = 2\\n", encoding="utf-8")
+    graph = scan_repository(tmp_path)
+    module_nodes = [node for node in graph.nodes if node.kind == "module"]
+    assert len(module_nodes) == 2
+    assert len({node.id for node in module_nodes}) == 2
+    assert any("Ambiguous module name 'sample'" in issue.message for issue in graph.issues)
+
+
 def test_handles_invalid_root_and_file_size_limit(tmp_path: Path) -> None:
     large = tmp_path / "large.py"
     large.write_text("x = 'this file is larger than a tiny limit'\n", encoding="utf-8")
