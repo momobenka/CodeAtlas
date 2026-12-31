@@ -14,6 +14,9 @@ All notable changes to CodeAtlas are documented here.
 
 ### Added
 - Function-level complexity metrics, including nested function reporting.
+- Configurable module import boundary rules with JSON configuration and CI-friendly exit codes.
+- Public Python API for repository scanning and boundary evaluation.
+- Reproducible synthetic benchmark for scan time and peak memory.
 - --fail-on-issues CLI option for automation.
 - Python source encoding-cookie support.
 - Explicit diagnostics for files skipped by the size limit.
