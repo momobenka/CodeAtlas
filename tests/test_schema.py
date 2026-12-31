@@ -8,10 +8,10 @@ from codeatlas import scan_repository
 
 def test_graph_export_matches_published_json_schema(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
-        "def main(value):\\n"
-        "    if value:\\n"
-        "        return value\\n"
-        "    return None\\n",
+        "def main(value):\n"
+        "    if value:\n"
+        "        return value\n"
+        "    return None\n",
         encoding="utf-8",
     )
     schema_path = Path(__file__).resolve().parents[1] / "schemas" / "codeatlas-v3.schema.json"
