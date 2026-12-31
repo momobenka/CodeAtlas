@@ -4,7 +4,7 @@
 
 CodeAtlas is a lightweight, local-first static analysis tool. It scans Python source files without importing or executing them, extracts files, directories, packages, modules, classes, functions and internal import relationships, then exports a JSON graph, a self-contained HTML report and a Graphviz DOT dependency graph.
 
-> Status: 0.9.0 release-candidate development. Python is the supported analysis language for the 1.0 line.
+> Status: 1.0.0 stable release candidate. Python is the supported analysis language.
 
 ## What it helps you see
 
@@ -129,8 +129,8 @@ Contributions are welcome. Please open an issue before making large or breaking 
 - [x] Configurable architectural boundary rules.
 - [x] Stable Python API and JSON schema v3.
 - [x] Cross-platform validation on Windows, macOS and Linux.
-- [ ] PyPI distribution and verified installation workflow.
-- [ ] TypeScript / JavaScript support is intentionally deferred until after 1.0.
+- [ ] PyPI distribution under an available, verified package name.
+- TypeScript / JavaScript support is intentionally deferred until after 1.0.
 
 ## License
 
