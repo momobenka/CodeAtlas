@@ -310,7 +310,9 @@ def scan_repository(
         module_names[module].append(relative.as_posix())
 
     module_paths: dict[str, str] = {}
+    module_rel_paths: dict[str, str] = {}
     module_ids_by_path: dict[str, str] = {}
+    module_names_by_path: dict[str, str] = {}
     parsed: list[tuple[Path, str, ast.Module, int, int]] = []
     function_metrics: list[dict[str, int | str]] = []
     for path in source_files:
@@ -330,7 +332,9 @@ def scan_repository(
             ))
         else:
             module_paths[module] = module_id
+            module_rel_paths[module] = rel
         module_ids_by_path[rel] = module_id
+        module_names_by_path[rel] = module
         file_id = f"file:{rel}"
         graph.nodes.append(Node(file_id, "file", path.name, rel))
         graph.nodes.append(Node(module_id, "module", module_label, rel))
@@ -360,19 +364,30 @@ def scan_repository(
     known = set(module_paths)
     adjacency: dict[str, set[str]] = defaultdict(set)
     for path, module, tree, _, _ in parsed:
+        source_rel = path.relative_to(base).as_posix()
+        source_id = module_ids_by_path[source_rel]
         for imported in sorted(_resolve_imports(tree, module, known, path.name == "__init__.py")):
-            source_id = module_ids_by_path[path.relative_to(base).as_posix()]
+            target_rel = module_rel_paths[imported]
             graph.edges.append(Edge(source_id, module_paths[imported], "imports"))
-            adjacency[module].add(imported)
+            adjacency[source_rel].add(target_rel)
 
-    cycles = _find_cycles(adjacency)
+    display_names = {
+        rel: (f"{module}@{rel}" if len(module_names[module]) > 1 else module)
+        for rel, module in module_names_by_path.items()
+    }
+    cycles = [
+        sorted(display_names[rel] for rel in component)
+        for component in _find_cycles(adjacency)
+    ]
+    cycles.sort()
     module_metrics = []
     for path, module, _, lines, complexity in parsed:
-        imports = adjacency.get(module, set())
-        dependents = {source for source, targets in adjacency.items() if module in targets}
+        rel = path.relative_to(base).as_posix()
+        imports = adjacency.get(rel, set())
+        dependents = {source for source, targets in adjacency.items() if rel in targets}
         module_metrics.append({
-            "module": module,
-            "path": path.relative_to(base).as_posix(),
+            "module": display_names[rel],
+            "path": rel,
             "lines": lines,
             "complexity": complexity,
             "imports": len(imports),
