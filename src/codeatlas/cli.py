@@ -100,12 +100,22 @@ def main(argv: list[str] | None = None) -> int:
         f"Isolated modules: {summary['isolated_modules']}"
     )
     if summary["issues"]:
-        print(
-            f"Encountered {summary['issues']} parse/read issue(s); "
-            "see the JSON export for details."
-        )
+        print(f"Encountered {summary['issues']} parse/read issue(s).", file=sys.stderr)
+        for issue in graph.issues[:20]:
+            location = f":{issue.line}" if issue.line else ""
+            print(
+                f"  {issue.path}{location}: {issue.message}",
+                file=sys.stderr,
+            )
+        if len(graph.issues) > 20:
+            print(f"  ... and {len(graph.issues) - 20} more issue(s).", file=sys.stderr)
     violations = graph.analysis.get("boundary_violations", [])
     print(f"Architecture boundary violations: {len(violations)}")
+    for violation in violations:
+        print(
+            f"  {violation['rule']}: {violation['source']} -> {violation['target']}",
+            file=sys.stderr,
+        )
     print(f"HTML report: {args.html}")
     if args.json:
         print(f"JSON graph:  {args.json}")
