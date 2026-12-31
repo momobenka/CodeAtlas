@@ -40,6 +40,7 @@ Issue fields: path, message, optional line. Oversized files and files that canno
 - average_complexity: average module-level estimate, rounded to two decimals.
 - average_function_complexity: average function-level estimate, rounded to two decimals.
 - max_function_complexity: highest function-level estimate, or zero when no functions are found.
+- boundary_violations: array of configured rule violations. Each entry contains rule, source/source_path and target/target_path. It is empty when no rules are supplied or no imports violate them.
 
 Complexity starts at 1 and adds for common branching constructs and boolean operators. It is an architectural indicator, not a substitute for a dedicated complexity tool.
 
