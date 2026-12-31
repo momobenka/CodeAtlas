@@ -108,7 +108,7 @@ footer{max-width:1680px;margin:0 auto;padding:0 20px 20px;color:var(--muted);fon
 <section class="panel">
 <div class="panel-head"><h2>Architecture metrics</h2><span class="hint">Static estimates · no runtime execution</span></div>
 <div class="metrics">
-<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div><div class="metric-card"><strong>__AVG_FUNCTION_COMPLEXITY__</strong><span>Average function complexity</span></div><div class="metric-card"><strong>__MAX_FUNCTION_COMPLEXITY__</strong><span>Highest function complexity</span></div>
+<div class="metric-card"><strong>__LINES__</strong><span>Total parsed source lines</span></div><div class="metric-card"><strong>__AVG_COMPLEXITY__</strong><span>Average module complexity</span></div><div class="metric-card"><strong>__ISOLATED__</strong><span>Isolated modules</span></div><div class="metric-card"><strong>__IMPORTS__</strong><span>Internal import edges</span></div><div class="metric-card"><strong>__AVG_FUNCTION_COMPLEXITY__</strong><span>Average function complexity</span></div><div class="metric-card"><strong>__MAX_FUNCTION_COMPLEXITY__</strong><span>Highest function complexity</span></div><div class="metric-card"><strong>__BOUNDARY_VIOLATIONS__</strong><span>Boundary violations</span></div>
 </div>
 <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Module</th><th>Lines</th><th>Complexity</th><th>Imports</th><th>Imported by</th><th>Action</th></tr></thead><tbody id="metrics-body"></tbody></table></div>
 </section>
@@ -201,6 +201,7 @@ renderExplorer();layout();resize();fitGraph();
         "__IMPORTS__": str(summary["internal_imports"]),
         "__AVG_FUNCTION_COMPLEXITY__": str(metrics.get("average_function_complexity", 0)),
         "__MAX_FUNCTION_COMPLEXITY__": str(metrics.get("max_function_complexity", 0)),
+        "__BOUNDARY_VIOLATIONS__": str(len(metrics.get("boundary_violations", []))),
         "__DATA__": payload,
     }
     for marker, value in replacements.items():
