@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import tokenize
 from collections import defaultdict
 from pathlib import Path
 
@@ -109,7 +110,7 @@ def _resolve_imports(
         base_parts = package_parts.copy()
         if node.level:
             ascend = node.level - 1
-            if ascend > len(base_parts):
+            if ascend >= len(base_parts):
                 continue
             if ascend:
                 base_parts = base_parts[:-ascend]
@@ -140,40 +141,54 @@ def _resolve_imports(
 
 
 def _find_cycles(adjacency: dict[str, set[str]]) -> list[list[str]]:
-    """Find strongly connected components (Tarjan's algorithm)."""
-    index = 0
-    indices: dict[str, int] = {}
-    lowlinks: dict[str, int] = {}
-    stack: list[str] = []
-    on_stack: set[str] = set()
+    """Find strongly connected components without recursive DFS."""
+    nodes = set(adjacency)
+    for targets in adjacency.values():
+        nodes.update(targets)
+
+    visited: set[str] = set()
+    finish_order: list[str] = []
+    for root in sorted(nodes):
+        if root in visited:
+            continue
+        visited.add(root)
+        stack: list[tuple[str, object]] = [
+            (root, iter(sorted(adjacency.get(root, set()))))
+        ]
+        while stack:
+            node, neighbors = stack[-1]
+            try:
+                neighbor = next(neighbors)  # type: ignore[arg-type]
+            except StopIteration:
+                finish_order.append(node)
+                stack.pop()
+                continue
+            if neighbor not in visited:
+                visited.add(neighbor)
+                stack.append((neighbor, iter(sorted(adjacency.get(neighbor, set())))))
+
+    reverse: dict[str, set[str]] = defaultdict(set)
+    for source, targets in adjacency.items():
+        for target in targets:
+            reverse[target].add(source)
+
+    visited.clear()
     cycles: list[list[str]] = []
-
-    def connect(node: str) -> None:
-        nonlocal index
-        indices[node] = lowlinks[node] = index
-        index += 1
-        stack.append(node)
-        on_stack.add(node)
-        for neighbor in sorted(adjacency.get(node, set())):
-            if neighbor not in indices:
-                connect(neighbor)
-                lowlinks[node] = min(lowlinks[node], lowlinks[neighbor])
-            elif neighbor in on_stack:
-                lowlinks[node] = min(lowlinks[node], indices[neighbor])
-        if lowlinks[node] == indices[node]:
-            component: list[str] = []
-            while stack:
-                member = stack.pop()
-                on_stack.remove(member)
-                component.append(member)
-                if member == node:
-                    break
-            if len(component) > 1:
-                cycles.append(sorted(component))
-
-    for node in sorted(adjacency):
-        if node not in indices:
-            connect(node)
+    for root in reversed(finish_order):
+        if root in visited:
+            continue
+        component: list[str] = []
+        stack = [root]
+        visited.add(root)
+        while stack:
+            node = stack.pop()
+            component.append(node)
+            for neighbor in sorted(reverse.get(node, set()), reverse=True):
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    stack.append(neighbor)
+        if len(component) > 1:
+            cycles.append(sorted(component))
     return sorted(cycles)
 
 
@@ -200,7 +215,12 @@ def scan_repository(
         if _is_excluded(rel, patterns):
             continue
         try:
-            if path.is_symlink() or path.stat().st_size > max_file_size:
+            if path.is_symlink():
+                continue
+            if path.stat().st_size > max_file_size:
+                graph.issues.append(Issue(
+                    rel, f"Skipped file larger than the {max_file_size}-byte limit."
+                ))
                 continue
         except OSError as exc:
             graph.issues.append(Issue(rel, f"Could not inspect file: {exc}"))
@@ -270,7 +290,8 @@ def scan_repository(
         if package_id:
             graph.edges.append(Edge(package_id, module_id, "contains"))
         try:
-            source = path.read_text(encoding="utf-8")
+            with tokenize.open(path) as source_file:
+                source = source_file.read()
             tree = ast.parse(source, filename=rel)
         except (SyntaxError, UnicodeDecodeError, OSError) as exc:
             graph.issues.append(Issue(rel, str(exc), getattr(exc, "lineno", None)))
