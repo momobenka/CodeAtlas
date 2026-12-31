@@ -36,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="additional relative-path glob to exclude; may be repeated",
     )
     scan.add_argument(
+        "--fail-on-issues",
+        action="store_true",
+        help="return exit code 1 when source files cannot be analyzed",
+    )
+    scan.add_argument(
         "--max-file-size",
         type=int,
         default=1_000_000,
@@ -77,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"JSON graph:  {args.json}")
     if args.dot:
         print(f"DOT graph:   {args.dot}")
-    return 0
+    return 1 if args.fail_on_issues and summary["issues"] else 0
 
 
 if __name__ == "__main__":
