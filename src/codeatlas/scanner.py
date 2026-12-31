@@ -269,8 +269,6 @@ def scan_repository(
         package_id = package_ids.get(path.parent)
         if package_id:
             graph.edges.append(Edge(package_id, module_id, "contains"))
-        module_paths[module] = module_id
-
         try:
             source = path.read_text(encoding="utf-8")
             tree = ast.parse(source, filename=rel)
