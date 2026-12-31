@@ -231,14 +231,34 @@ def scan_repository(
         graph.nodes.append(Node(package_id, "package", directory.name, rel, qualified_name=package_name))
         graph.edges.append(Edge(directory_id, package_id, "contains"))
 
+    module_names: dict[str, list[str]] = defaultdict(list)
+    for path in source_files:
+        relative = path.relative_to(base)
+        module = _module_name(relative)
+        if not module and path.name == "__init__.py":
+            module = base.name
+        module_names[module].append(relative.as_posix())
+
     module_paths: dict[str, str] = {}
+    module_ids_by_path: dict[str, str] = {}
     parsed: list[tuple[Path, str, ast.Module, int, int]] = []
     for path in source_files:
         relative = path.relative_to(base)
         rel = relative.as_posix()
         module = _module_name(relative)
+        if not module and path.name == "__init__.py":
+            module = base.name
         module_label = module or path.stem
         module_id = f"module:{module_label}"
+        if len(module_names[module]) > 1:
+            module_id = f"{module_id}@{rel}"
+            graph.issues.append(Issue(
+                rel,
+                f"Ambiguous module name '{module}': multiple source files map to this import name; imports to it are omitted.",
+            ))
+        else:
+            module_paths[module] = module_id
+        module_ids_by_path[rel] = module_id
         file_id = f"file:{rel}"
         graph.nodes.append(Node(file_id, "file", path.name, rel))
         graph.nodes.append(Node(module_id, "module", module_label, rel))
@@ -267,7 +287,7 @@ def scan_repository(
     adjacency: dict[str, set[str]] = defaultdict(set)
     for path, module, tree, _, _ in parsed:
         for imported in sorted(_resolve_imports(tree, module, known, path.name == "__init__.py")):
-            graph.edges.append(Edge(module_paths[module], module_paths[imported], "imports"))
+            graph.edges.append(Edge(module_ids_by_path[path.relative_to(base).as_posix()], module_paths[imported], "imports"))
             adjacency[module].add(imported)
 
     cycles = _find_cycles(adjacency)
