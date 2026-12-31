@@ -6,13 +6,13 @@ CodeAtlas uses semantic versioning. The 1.0 line keeps Python as its only suppor
 
 Before publishing 0.9.0rc1:
 
-- [ ] All CI jobs pass on Linux, macOS and Windows.
-- [ ] Python 3.10, 3.11, 3.12 and 3.13 pass the test suite.
-- [ ] Ruff passes.
-- [ ] Wheel and source distribution pass twine check.
-- [ ] The built wheel installs in a clean environment and codeatlas --version works.
-- [ ] README, API, schema, architecture, boundary-rule and performance docs match the implementation.
-- [ ] Review the release notes and known limitations.
+- [x] All CI jobs pass on Linux, macOS and Windows.
+- [x] Python 3.10, 3.11, 3.12 and 3.13 pass the test suite.
+- [x] Ruff passes.
+- [x] Wheel and source distribution pass twine check.
+- [x] The built wheel installs in a clean environment and codeatlas --version works.
+- [x] README, API, schema, architecture, boundary-rule and performance docs match the implementation.
+- [x] Review the release notes and known limitations.
 - [ ] Publish a GitHub pre-release tagged v0.9.0rc1 and collect real-repository feedback.
 
 ## Stable 1.0.0
@@ -46,4 +46,4 @@ python -m pip install --no-deps --force-reinstall dist/*.whl
 python -m codeatlas --version
 ```
 
-Never publish a stable release while CI is failing, the package name is unresolved, or the release artifact has not been installed and smoke-tested.
+The CI and artifact checks are complete. PyPI publication remains blocked until an available distribution name is selected and its Trusted Publishing project is configured. Do not upload under the existing codeatlas name.
