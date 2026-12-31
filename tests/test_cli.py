@@ -30,7 +30,7 @@ def test_cli_writes_html_json_and_dot(tmp_path: Path, capsys) -> None:
 def test_cli_fail_on_issues_returns_nonzero(tmp_path: Path) -> None:
     source = tmp_path / "source"
     source.mkdir()
-    (source / "broken.py").write_text("def unfinished(:\\n", encoding="utf-8")
+    (source / "broken.py").write_text("def unfinished(:\n", encoding="utf-8")
     exit_code = main([
         "scan", str(source), "--html", str(tmp_path / "report.html"), "--fail-on-issues"
     ])
@@ -45,10 +45,10 @@ def test_cli_enforces_boundary_rules(tmp_path: Path) -> None:
     infrastructure.mkdir(parents=True)
     (domain / "__init__.py").write_text("", encoding="utf-8")
     (domain / "service.py").write_text(
-        "from app.infrastructure import database\\n", encoding="utf-8"
+        "from app.infrastructure import database\n", encoding="utf-8"
     )
     (infrastructure / "__init__.py").write_text("", encoding="utf-8")
-    (infrastructure / "database.py").write_text("VALUE = 1\\n", encoding="utf-8")
+    (infrastructure / "database.py").write_text("VALUE = 1\n", encoding="utf-8")
     rules = tmp_path / "rules.json"
     rules.write_text(
         '{"rules":[{"name":"domain boundary","source":"app.domain.*",'
