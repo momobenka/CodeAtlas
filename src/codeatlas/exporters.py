@@ -150,9 +150,10 @@ function selectNode(id){selected=id;const n=byId.get(id);if(!n)return;selectionK
  const outgoing=related.filter(e=>e.source===id).map(e=>byId.get(e.target)).filter(Boolean);
  const moduleNode=n.kind==="module"?n:nodes.find(x=>x.kind==="module"&&x.path===n.path);
  const metric=(analysis.modules||[]).find(x=>moduleNode&&x.module===(moduleNode.qualified_name||moduleNode.label)&&x.path===moduleNode.path);
+ const functionMetric=(analysis.functions||[]).find(x=>x.path===n.path&&x.name===n.qualified_name);
  detailsEl.replaceChildren();const h=document.createElement("h3");h.textContent=n.qualified_name||n.label;const p=document.createElement("div");p.className="path";p.textContent=n.path+(n.line?" · line "+n.line:"");detailsEl.append(h,p);
  function kv(label,value){const d=document.createElement("div");d.className="kv";const a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=String(value);d.append(a,b);detailsEl.append(d)}
- kv("Type",n.kind);if(metric){kv("Source lines",metric.lines);kv("Complexity estimate",metric.complexity);kv("Imports",metric.imports);kv("Imported by",metric.imported_by)}
+ kv("Type",n.kind);if(metric){kv("Source lines",metric.lines);kv("Complexity estimate",metric.complexity);kv("Imports",metric.imports);kv("Imported by",metric.imported_by)}if(functionMetric){kv("Function complexity",functionMetric.complexity);kv("Line range",functionMetric.line+"–"+functionMetric.end_line)}
  function depSection(label,list){const title=document.createElement("div");title.className="hint";title.style.marginTop="12px";title.textContent=label+" ("+list.length+")";detailsEl.append(title);const ul=document.createElement("ul");ul.className="dep-list";for(const item of list){const li=document.createElement("li"),button=document.createElement("button");button.textContent=item.qualified_name||item.label;button.onclick=()=>selectNode(item.id);li.append(button);ul.append(li)}if(!list.length){const none=document.createElement("div");none.className="hint";none.textContent="None detected";detailsEl.append(none)}else detailsEl.append(ul)}
  if(n.kind==="module"){depSection("Imports",outgoing);depSection("Imported by",incoming)}
  renderExplorer();drawGraph();
