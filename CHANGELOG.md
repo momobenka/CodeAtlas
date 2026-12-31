@@ -2,7 +2,7 @@
 
 All notable changes to CodeAtlas are documented here.
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-12-31
 
 ### Added
 - Directory and package nodes, including implicit namespace-package directories.
@@ -13,7 +13,6 @@ All notable changes to CodeAtlas are documented here.
 - JSON schema version 2 with architecture analysis and expanded summary counts.
 - Interactive offline HTML explorer with hierarchy, search, selectable dependency graph and module details.
 - Graphviz DOT export through the Python API and CLI.
-- CI execution on the v0.5.0 feature branch.
 
 ### Changed
 - Project version advanced to 0.5.0.
