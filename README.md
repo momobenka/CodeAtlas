@@ -111,7 +111,6 @@ See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/API.
 python -m pip install -e ".[dev]"
 pytest
 ruff check .
-ruff format --check .
 ```
 
 Contributions are welcome. Please open an issue before making large or breaking changes. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
