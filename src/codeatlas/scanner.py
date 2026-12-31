@@ -65,7 +65,7 @@ class ComplexityVisitor(ast.NodeVisitor):
 
     BRANCH_NODES = (
         ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp,
-        ast.ExceptHandler, ast.With, ast.AsyncWith,
+        ast.ExceptHandler, ast.With, ast.AsyncWith, ast.Match,
     )
 
     def __init__(self) -> None:
@@ -380,11 +380,16 @@ def scan_repository(
         for component in _find_cycles(adjacency)
     ]
     cycles.sort()
+    dependents_by_module: dict[str, set[str]] = defaultdict(set)
+    for source, targets in adjacency.items():
+        for target in targets:
+            dependents_by_module[target].add(source)
+
     module_metrics = []
     for path, _module, _, lines, complexity in parsed:
         rel = path.relative_to(base).as_posix()
         imports = adjacency.get(rel, set())
-        dependents = {source for source, targets in adjacency.items() if rel in targets}
+        dependents = dependents_by_module.get(rel, set())
         module_metrics.append({
             "module": display_names[rel],
             "path": rel,
