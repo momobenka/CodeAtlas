@@ -228,7 +228,9 @@ def scan_repository(
         package_name = ".".join(directory.relative_to(base).parts)
         package_id = f"package:{package_name}"
         package_ids[directory] = package_id
-        graph.nodes.append(Node(package_id, "package", directory.name, rel, qualified_name=package_name))
+        graph.nodes.append(
+            Node(package_id, "package", directory.name, rel, qualified_name=package_name)
+        )
         graph.edges.append(Edge(directory_id, package_id, "contains"))
 
     module_names: dict[str, list[str]] = defaultdict(list)
@@ -309,8 +311,12 @@ def scan_repository(
         "modules": sorted(module_metrics, key=lambda item: item["module"]),
         "cycles": cycles,
         "isolated_modules": sorted(item["module"] for item in module_metrics if item["isolated"]),
-        "most_dependent": sorted(module_metrics, key=lambda item: (-item["imports"], item["module"]))[:10],
-        "most_imported": sorted(module_metrics, key=lambda item: (-item["imported_by"], item["module"]))[:10],
+        "most_dependent": sorted(
+            module_metrics, key=lambda item: (-item["imports"], item["module"])
+        )[:10],
+        "most_imported": sorted(
+            module_metrics, key=lambda item: (-item["imported_by"], item["module"])
+        )[:10],
         "total_lines": sum(item["lines"] for item in module_metrics),
         "average_complexity": (
             round(sum(item["complexity"] for item in module_metrics) / len(module_metrics), 2)
