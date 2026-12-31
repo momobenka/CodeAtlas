@@ -28,7 +28,9 @@ def build_project(root: Path, module_count: int) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Benchmark CodeAtlas on a synthetic Python project.")
+    parser = argparse.ArgumentParser(
+        description="Benchmark CodeAtlas on a synthetic Python project."
+    )
     parser.add_argument("--modules", type=int, default=1000)
     args = parser.parse_args()
     if args.modules < 1:
