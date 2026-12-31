@@ -256,7 +256,8 @@ def scan_repository(
             module_id = f"{module_id}@{rel}"
             graph.issues.append(Issue(
                 rel,
-                f"Ambiguous module name '{module}': multiple source files map to this import name; imports to it are omitted.",
+                f"Ambiguous module name '{module}': multiple source files map to this import name; "
+                "imports to it are omitted.",
             ))
         else:
             module_paths[module] = module_id
@@ -289,7 +290,8 @@ def scan_repository(
     adjacency: dict[str, set[str]] = defaultdict(set)
     for path, module, tree, _, _ in parsed:
         for imported in sorted(_resolve_imports(tree, module, known, path.name == "__init__.py")):
-            graph.edges.append(Edge(module_ids_by_path[path.relative_to(base).as_posix()], module_paths[imported], "imports"))
+            source_id = module_ids_by_path[path.relative_to(base).as_posix()]
+            graph.edges.append(Edge(source_id, module_paths[imported], "imports"))
             adjacency[module].add(imported)
 
     cycles = _find_cycles(adjacency)
