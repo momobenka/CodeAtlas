@@ -5,6 +5,7 @@ import ast
 import fnmatch
 import tokenize
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 
 from codeatlas.models import Edge, Graph, Issue, Node
@@ -76,7 +77,6 @@ class ComplexityVisitor(ast.NodeVisitor):
         elif isinstance(node, ast.BoolOp):
             self.complexity += max(0, len(node.values) - 1)
         super().generic_visit(node)
-
 
 
 class FunctionComplexityVisitor(ComplexityVisitor):
@@ -200,13 +200,13 @@ def _find_cycles(adjacency: dict[str, set[str]]) -> list[list[str]]:
         if root in visited:
             continue
         visited.add(root)
-        stack: list[tuple[str, object]] = [
+        stack: list[tuple[str, Iterator[str]]] = [
             (root, iter(sorted(adjacency.get(root, set()))))
         ]
         while stack:
             node, neighbors = stack[-1]
             try:
-                neighbor = next(neighbors)  # type: ignore[arg-type]
+                neighbor = next(neighbors)
             except StopIteration:
                 finish_order.append(node)
                 stack.pop()
