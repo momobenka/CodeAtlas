@@ -428,6 +428,7 @@ def scan_repository(
         "max_function_complexity": max(
             (int(item["complexity"]) for item in function_metrics), default=0
         ),
+        "boundary_violations": [],
     }
     graph.nodes.sort(key=lambda item: (item.kind, item.path, item.line or 0, item.label))
     graph.edges.sort(key=lambda item: (item.kind, item.source, item.target))
