@@ -1,6 +1,6 @@
 # Architecture
 
-CodeAtlas 0.9.0 release candidate is split into four main layers.
+CodeAtlas 1.0.0 is split into four main layers.
 
 ```text
 CLI (cli.py)
