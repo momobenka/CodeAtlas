@@ -26,13 +26,13 @@ After the release candidate is validated:
 5. Build wheel and source distribution, run twine check, install the wheel in a clean environment and smoke-test the CLI.
 6. Merge the reviewed release branch into main.
 7. Create the v1.0.0 Git tag and publish the GitHub release.
-8. Publish the package through PyPI Trusted Publishing and verify installation from PyPI in a fresh environment.
+8. If an available PyPI distribution name has been secured, publish through PyPI Trusted Publishing and verify installation from PyPI in a fresh environment. Otherwise, attach the built wheel and source distribution to the GitHub release and defer PyPI publication.
 
 ## PyPI project name
 
 The normalized PyPI distribution name codeatlas is already registered by an unrelated project. Do not attempt to upload this project under that name. Before the first PyPI publication, select and verify an available distribution name, update project.name in pyproject.toml and the installation instructions, then configure that exact project for GitHub Trusted Publishing.
 
-The Python import package and console command can remain named codeatlas even if the PyPI distribution name differs.
+The Python import package and console command can remain named codeatlas even if the PyPI distribution name differs. GitHub Releases are independent of PyPI and can be published with wheel and source-distribution assets while the PyPI name is unresolved.
 
 ## Local release checks
 
