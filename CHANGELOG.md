@@ -4,30 +4,41 @@ All notable changes to CodeAtlas are documented here.
 
 ## [Unreleased]
 
-### Planned for 1.0.0
-- Complete stability, real-repository and cross-platform validation.
-- Verify package installation and publishing through PyPI.
-- Finish API, CLI, schema and troubleshooting documentation.
-- Publish a 0.9.0 release candidate before the stable 1.0.0 release.
+No changes yet.
 
-## [0.9.0rc1] - Unreleased
+## [1.0.0] - Unreleased
 
 ### Added
-- Function-level complexity metrics, including nested function reporting.
-- Configurable module import boundary rules with JSON configuration and CI-friendly exit codes.
-- Public Python API for repository scanning and boundary evaluation.
+- Stable public Python API: scan_repository and evaluate_boundary_rules.
+- JSON graph schema v3 and a machine-readable JSON Schema validated in the test suite.
+- Per-function complexity metrics, including nested functions and nested symbol hierarchy.
+- Configurable module import boundary rules from JSON, with CI-friendly failure mode.
 - Reproducible synthetic benchmark for scan time and peak memory.
-- --fail-on-issues CLI option for automation.
-- Python source encoding-cookie support.
-- Explicit diagnostics for files skipped by the size limit.
-- Iterative strongly connected component traversal to avoid recursion-depth failures.
-- CI matrix for Python 3.10–3.13 on Linux and Python 3.10/3.13 on macOS and Windows.
+- Python source encoding-cookie support and explicit oversized-file diagnostics.
+- Iterative strongly connected component detection for deep dependency graphs.
+- CLI diagnostics for scan issues and architecture boundary violations.
 
 ### Changed
-- JSON graph schema advanced to version 3.
-- Function complexity is included in JSON and HTML report details.
-- Ruff linting is checked in CI.
-- A machine-readable JSON Schema v3 is published and validated in tests.
+- Stable HTML report with module/function complexity metrics and boundary violation summary.
+- More reliable dependency metrics for ambiguous module names.
+- Improved relative-import resolution and deterministic graph output.
+- Cross-platform CI for Python 3.10–3.13, with Linux full matrix and Windows/macOS endpoint coverage.
+- CI now validates wheel/sdist metadata and installs the built wheel before smoke-testing the CLI.
+
+### Validation
+- 26 automated tests.
+- Ruff lint.
+- Linux: Python 3.10, 3.11, 3.12 and 3.13.
+- Windows and macOS: Python 3.10 and 3.13.
+- Build, twine check and installed wheel CLI smoke test.
+
+### Scope
+- Python remains the only supported analyzer in 1.0. JavaScript and TypeScript support are deferred.
+- Static import analysis does not execute code and cannot resolve runtime/dynamic imports.
+
+## [0.9.0rc1] - Validation candidate
+
+The pre-release validation build passed the full test, lint, packaging and cross-platform matrix. It was merged into main as the 1.0.0 release candidate baseline.
 
 ## [0.5.0] - 2026-12-31
 
