@@ -31,5 +31,7 @@ def test_cli_fail_on_issues_returns_nonzero(tmp_path: Path) -> None:
     source = tmp_path / "source"
     source.mkdir()
     (source / "broken.py").write_text("def unfinished(:\\n", encoding="utf-8")
-    exit_code = main(["scan", str(source), "--html", str(tmp_path / "report.html"), "--fail-on-issues"])
+    exit_code = main([
+        "scan", str(source), "--html", str(tmp_path / "report.html"), "--fail-on-issues"
+    ])
     assert exit_code == 1
