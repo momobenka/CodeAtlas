@@ -11,7 +11,7 @@ CodeAtlas is a lightweight, local-first static analysis tool. It scans Python so
 - **Repository structure:** expandable directory → package → module → class/function hierarchy.
 - **Dependency graph:** interactive module graph with selectable nodes, zoom and pan.
 - **Circular dependencies:** strongly connected module groups.
-- **Architecture metrics:** source lines, estimated module complexity, dependency counts and isolated modules.
+- **Architecture metrics:** source lines, module and function complexity, dependency counts, isolated modules and configurable boundary violations.
 - **Hotspots:** modules with the most outgoing or incoming dependencies.
 - **Portable output:** JSON schema v3, standalone HTML and Graphviz DOT.
 - **Safe by design:** source files are parsed with Python's AST; project code is never imported or executed.
@@ -103,7 +103,7 @@ Complexity is reported at both module and function level. The estimate is lightw
 
 The JSON export contains summary, nodes, edges, issues and analysis. Analysis includes module and function complexity metrics, dependency cycles, isolated modules, dependency hotspots, total source lines and average complexity. Schema v3 is documented in docs/JSON_SCHEMA.md.
 
-See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/API.md](docs/API.md) for the public Python API, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline and [docs/BOUNDARY_RULES.md](docs/BOUNDARY_RULES.md) for dependency boundary checks.
+See [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md) for field definitions, [docs/API.md](docs/API.md) for the public Python API, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the scan pipeline, [docs/BOUNDARY_RULES.md](docs/BOUNDARY_RULES.md) for dependency boundary checks and [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for benchmarking.
 
 ## Development
 
