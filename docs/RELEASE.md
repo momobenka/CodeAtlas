@@ -1,0 +1,49 @@
+# Release process
+
+CodeAtlas uses semantic versioning. The 1.0 line keeps Python as its only supported analyzer; JavaScript and TypeScript are deferred until after 1.0.
+
+## Release candidate
+
+Before publishing 0.9.0rc1:
+
+- [ ] All CI jobs pass on Linux, macOS and Windows.
+- [ ] Python 3.10, 3.11, 3.12 and 3.13 pass the test suite.
+- [ ] Ruff passes.
+- [ ] Wheel and source distribution pass twine check.
+- [ ] The built wheel installs in a clean environment and codeatlas --version works.
+- [ ] README, API, schema, architecture, boundary-rule and performance docs match the implementation.
+- [ ] Review the release notes and known limitations.
+- [ ] Publish a GitHub pre-release tagged v0.9.0rc1 and collect real-repository feedback.
+
+## Stable 1.0.0
+
+After the release candidate is validated:
+
+1. Resolve all release-blocking issues and run the complete CI matrix again.
+2. Update the project version and codeatlas.__version__ to 1.0.0.
+3. Set the PyPI development-status classifier to Production/Stable.
+4. Finalize CHANGELOG.md and mark the Python API and JSON schema v3 as stable.
+5. Build wheel and source distribution, run twine check, install the wheel in a clean environment and smoke-test the CLI.
+6. Merge the reviewed release branch into main.
+7. Create the v1.0.0 Git tag and publish the GitHub release.
+8. Publish the package through PyPI Trusted Publishing and verify installation from PyPI in a fresh environment.
+
+## PyPI project name
+
+The normalized PyPI distribution name codeatlas is already registered by an unrelated project. Do not attempt to upload this project under that name. Before the first PyPI publication, select and verify an available distribution name, update project.name in pyproject.toml and the installation instructions, then configure that exact project for GitHub Trusted Publishing.
+
+The Python import package and console command can remain named codeatlas even if the PyPI distribution name differs.
+
+## Local release checks
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+ruff check .
+python -m build --outdir dist
+python -m twine check dist/*
+python -m pip install --no-deps --force-reinstall dist/*.whl
+python -m codeatlas --version
+```
+
+Never publish a stable release while CI is failing, the package name is unresolved, or the release artifact has not been installed and smoke-tested.
